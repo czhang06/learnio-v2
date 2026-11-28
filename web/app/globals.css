@@ -263,21 +263,6 @@ body {
   }
 
   /* The free-tier API sleeps; say so instead of looking broken. */
-  .waking {
-    max-width: 34rem;
-    margin-top: 1rem;
-  }
-  .waking-title {
-    font-size: clamp(1.75rem, 4vw, 2.5rem);
-    font-stretch: 75%;
-    font-weight: 600;
-    letter-spacing: -0.015em;
-    line-height: 1.05;
-  }
-  .waking p + p {
-    margin-top: 0.75rem;
-    color: var(--muted);
-  }
   .waking-bar {
     position: relative;
     height: 3px;
@@ -302,11 +287,67 @@ body {
       transform: translateX(300%);
     }
   }
+  /* Full-screen panel while the API wakes up; fades and lifts away once
+     the page behind it is ready. */
+  .wake-panel {
+    position: fixed;
+    inset: 0;
+    z-index: 100;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    background: var(--canvas);
+  }
+  .wake-panel.is-leaving {
+    animation: wake-out 0.5s cubic-bezier(0.4, 0, 0.2, 1) both;
+    pointer-events: none;
+  }
+  .wake-panel-inner {
+    width: min(30rem, 100%);
+  }
+  .wake-panel-brand {
+    font-size: 0.875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    color: var(--accent-text);
+  }
+  .wake-panel-title {
+    margin-top: 0.5rem;
+    font-size: clamp(2.25rem, 7vw, 3.5rem);
+    font-stretch: 75%;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1;
+  }
+  .wake-panel-note {
+    margin-top: 1rem;
+    color: var(--muted);
+  }
+  .wake-panel.is-leaving .waking-bar span {
+    width: 100%;
+    animation: none;
+    transform: none;
+  }
+  @keyframes fade-out {
+    to {
+      opacity: 0;
+    }
+  }
+  @keyframes wake-out {
+    to {
+      opacity: 0;
+      transform: translateY(-2%) scale(1.01);
+    }
+  }
+
   @media (prefers-reduced-motion: reduce) {
     .waking-bar span {
       width: 100%;
       animation: none;
       opacity: 0.4;
+    }
+    .wake-panel.is-leaving {
+      animation-name: fade-out;
     }
   }
 

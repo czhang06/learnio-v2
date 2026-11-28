@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import { IBM_Plex_Mono, Instrument_Sans } from "next/font/google";
 import "./globals.css";
+import WakeCurtain from "@/components/WakeCurtain";
 import Providers from "@/lib/account";
 
 // Interface and question text. The width axis gives the condensed headings.
@@ -25,7 +26,10 @@ export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en" className={`${ui.variable} ${code.variable}`}>
       <body>
-        <Providers>{children}</Providers>
+        <Providers>
+          {children}
+          <WakeCurtain />
+        </Providers>
       </body>
     </html>
   );

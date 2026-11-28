@@ -1,5 +1,7 @@
+import { Suspense } from "react";
 import ApiWaking from "@/components/ApiWaking";
 import CourseBar from "@/components/CourseBar";
+import CoursePreload from "@/components/CoursePreload";
 import HomeCourses from "@/components/HomeCourses";
 import SkipLink from "@/components/SkipLink";
 import { headers } from "next/headers";
@@ -28,7 +30,13 @@ export default async function Home() {
             <p>Each course keeps its own bank of questions, pulled from the past exams you upload.</p>
           </div>
         ) : (
-          <HomeCourses courses={courses} />
+          <>
+            <HomeCourses courses={courses} />
+            {/* Streams in after the page; never holds it up. */}
+            <Suspense fallback={null}>
+              <CoursePreload courses={courses} />
+            </Suspense>
+          </>
         )}
       </main>
     </>
