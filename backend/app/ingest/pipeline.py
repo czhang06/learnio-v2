@@ -14,7 +14,7 @@ import hashlib
 import logging
 
 from . import segmenter
-from .images import display_size, render_questions, to_web
+from .images import WebImage, render_questions
 from .pdf_extract import extract_layout
 from .storage import get_storage
 
@@ -84,10 +84,9 @@ def stage_questions(session: Session, doc: Document, data: bytes) -> None:
         if image is not None:
             # The content hash in the name means a re-rendered image gets a new
             # URL, so browsers never show a stale copy of an immutable URL.
-            web = to_web(image)
-            image_key = f"images/{doc.id}-{position}-{hashlib.sha256(web.data).hexdigest()[:10]}.{web.extension}"
-            storage.put(image_key, web.data, web.media_type)
-            size = display_size(web.width, web.height)
+            image_key = f"images/{doc.id}-{position}-{hashlib.sha256(image.data).hexdigest()[:10]}.{image.extension}"
+            storage.put(image_key, image.data, image.media_type)
+            size = (image.display_width, image.display_height)
         doc.drafts.append(
             DraftQuestion(
                 position=position,
@@ -108,8 +107,9 @@ def stage_questions(session: Session, doc: Document, data: bytes) -> None:
     doc.error = None
 
 
-def _images(data: bytes, layout, found) -> list[bytes | None]:
-    """PNG crops of each question; without them the questions still have text."""
+def _images(data: bytes, layout, found) -> list[WebImage | None]:
+    """An image cropped from the PDF for each question; without them the
+    questions still have text."""
     try:
         return render_questions(data, layout.lines, [(first, end) for _, first, end in found])
     except Exception:

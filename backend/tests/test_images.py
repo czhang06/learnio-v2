@@ -39,9 +39,16 @@ def render(data: bytes):
     return layout, found, images.render_questions(data, layout.lines, [(a, b) for _, a, b in found])
 
 
-def size(png: bytes) -> tuple[int, int]:
-    pix = fitz.Pixmap(png)
-    return pix.width, pix.height
+def size(web) -> tuple[int, int]:
+    return web.width, web.height
+
+
+def decode(web):
+    import io
+
+    from PIL import Image
+
+    return Image.open(io.BytesIO(web.data))
 
 
 def test_layout_has_one_position_per_line():
@@ -54,9 +61,9 @@ def test_layout_has_one_position_per_line():
 
 
 def test_each_question_gets_an_image():
-    _, found, pngs = render(exam_pdf())
-    assert len(found) == len(pngs) == 3
-    assert all(png and png.startswith(b"\x89PNG") for png in pngs)
+    _, found, webs = render(exam_pdf())
+    assert len(found) == len(webs) == 3
+    assert all(web and web.data[8:12] == b"WEBP" for web in webs)
 
 
 def test_figures_are_kept_and_answer_space_is_collapsed():
@@ -66,12 +73,12 @@ def test_figures_are_kept_and_answer_space_is_collapsed():
     # 400pt of blank answer space that is dropped.
     px_per_pt = images._DPI / 72
     assert 100 * px_per_pt < height < 250 * px_per_pt
-    pix = fitz.Pixmap(first)
+    img = decode(first).convert("RGB")
     reds = sum(
         1
-        for y in range(0, pix.height, 4)
-        for x in range(0, pix.width, 4)
-        if (lambda p: p[0] > 200 and p[1] < 80 and p[2] < 80)(pix.pixel(x, y))
+        for y in range(0, img.height, 4)
+        for x in range(0, img.width, 4)
+        if (lambda p: p[0] > 200 and p[1] < 80 and p[2] < 80)(img.getpixel((x, y)))
     )
     assert reds > 0, "the drawn figure should be in the crop"
 
@@ -92,9 +99,18 @@ def test_nothing_to_crop_gives_none():
 
 def test_very_long_questions_are_capped(monkeypatch):
     monkeypatch.setattr(images, "_MAX_HEIGHT", 30.0)
-    _, _, pngs = render(exam_pdf())
+    _, _, webs = render(exam_pdf())
     px_per_pt = images._DPI / 72
-    assert all(size(p)[1] <= 30 * px_per_pt + 2 for p in pngs)
+    assert all(size(w)[1] <= 30 * px_per_pt + 2 for w in webs)
+
+
+def test_very_tall_questions_are_rendered_smaller_but_shown_at_full_size(monkeypatch):
+    _, _, (first, _, _) = render(exam_pdf())
+    monkeypatch.setattr(images, "_MAX_PIXELS", first.width * first.height // 4)
+    _, _, (small, _, _) = render(exam_pdf())
+    assert small.width * small.height <= first.width * first.height // 4 + small.width + small.height
+    assert abs(small.display_width - first.display_width) <= 1
+    assert abs(small.display_height - first.display_height) <= 1
 
 
 def test_uploaded_questions_link_to_their_images(client, make_course):
@@ -137,32 +153,35 @@ def test_reupload_refreshes_the_image(client, make_course, db_session):
 
 
 def test_display_size_is_the_same_scale_for_every_question():
+    _, _, webs = render(exam_pdf())
     factor = images.DISPLAY_SCALE * 72 / images._DPI
-    assert images.display_size(1000, 500) == (round(1000 * factor), round(500 * factor))
+    for web in webs:
+        assert abs(web.display_width - web.width * factor) <= 1
+        assert abs(web.display_height - web.height * factor) <= 1
 
 
 def test_web_images_are_lossless_and_greyscale_unless_coloured():
-    import io
-
-    from PIL import Image
-
-    from PIL import ImageChops
+    from PIL import Image, ImageChops
 
     def colourful(img):
         r, g, b = img.convert("RGB").split()
         return max(ImageChops.difference(r, g).getextrema()[1], ImageChops.difference(g, b).getextrema()[1]) > 0
 
     _, _, (with_figure, plain, _) = render(exam_pdf())
-    for png, keeps_colour in ((with_figure, True), (plain, False)):
-        web = images.to_web(png)
-        assert len(web.data) < len(png)
-        decoded = Image.open(io.BytesIO(web.data))
-        assert decoded.size == size(png)
-        assert colourful(decoded) is keeps_colour  # the red figure stays red; plain text goes grey
-        original = Image.open(io.BytesIO(png))
-        mode = "RGB" if keeps_colour else "L"
-        assert decoded.convert(mode).tobytes() == original.convert(mode).tobytes()  # lossless
+    assert colourful(decode(with_figure))  # the red figure stays red
+    assert not colourful(decode(plain))  # plain text goes grey
 
+    # Encoding keeps every pixel.
+    with fitz.open(stream=exam_pdf(), filetype="pdf") as doc:
+        pix = doc[0].get_pixmap(dpi=72, alpha=False)
+    web = images.to_web(pix, (pix.width, pix.height))
+    original = Image.frombytes("RGB", (pix.width, pix.height), pix.samples)
+    mode = "RGB" if colourful(original) else "L"
+    assert decode(web).convert(mode).tobytes() == original.convert(mode).tobytes()
+    assert (web.display_width, web.display_height) == (
+        round(pix.width * images.DISPLAY_SCALE),
+        round(pix.height * images.DISPLAY_SCALE),
+    )
 
 def test_questions_carry_their_image_size(client, make_course):
     make_course()
