@@ -5,7 +5,11 @@ fractions come out as scrambled rows of numbers, and figures disappear. The
 question's region of the page keeps both. For each question this finds the
 parts of its pages that carry ink (text, drawings, embedded images), drops
 running headers, footers and page numbers, collapses the blank space left for
-answers, and stacks what remains, across page breaks, into one PNG.
+answers, and stacks what remains, across page breaks, into one image.
+
+The API runs in 512 MB, so each question is rendered, encoded and let go
+before the next, very tall questions are rendered at a lower resolution, and
+PyMuPDF's cache is emptied once a document is done.
 """
 
 import io
@@ -28,6 +32,9 @@ _GAP = 10.0  # points between bands that were apart on the page
 _MIN_GAP = 24.0  # blank space taller than this is collapsed
 _EDGE = 0.12  # top and bottom share of a page where running headers and footers live
 _MAX_HEIGHT = 2400.0  # points; a very long question is cut off at this height
+# Pixels per rendered question at most (about 24 MB in colour while encoding).
+# A typical question is 2-4 million at _DPI; only very tall ones are scaled down.
+_MAX_PIXELS = 8_000_000
 
 
 @dataclass
@@ -94,14 +101,21 @@ def _bands(spans: list[tuple[float, float]]) -> list[tuple[float, float]]:
 
 def render_questions(
     data: bytes, lines: list[Line], ranges: list[tuple[int, int]]
-) -> list[bytes | None]:
-    """A PNG for each (first line, end line) range of `lines`, or None where
+) -> list["WebImage | None"]:
+    """An image for each (first line, end line) range of `lines`, or None where
     nothing could be cropped.
 
     On each page a question covers, its crop runs from its first line (or,
     on later pages, the bottom of the running header) to the next question's
     first line (or the top of the running footer).
     """
+    try:
+        return _render(data, lines, ranges)
+    finally:
+        fitz.TOOLS.store_shrink(100)  # PyMuPDF's cache of fonts and images: up to 256 MB
+
+
+def _render(data: bytes, lines: list[Line], ranges: list[tuple[int, int]]) -> list["WebImage | None"]:
     with fitz.open(stream=data, filetype="pdf") as doc:
         heights = [p.rect.height for p in doc]
         running = _running_lines(lines, heights)
@@ -123,7 +137,7 @@ def render_questions(
 
         ink: dict[int, list[tuple[float, float]]] = {}
         starts = [next((ln for ln in lines[a:b] if is_content(ln)), None) for a, b in ranges]
-        images: list[bytes | None] = []
+        images: list[WebImage | None] = []
         for i, (first, end) in enumerate(ranges):
             own = [ln for ln in lines[first:end] if is_content(ln)]
             if not own:
@@ -149,7 +163,7 @@ def render_questions(
         return images
 
 
-def _compose(doc, bands: list[_Band], left: float, right: float) -> bytes | None:
+def _compose(doc, bands: list[_Band], left: float, right: float) -> "WebImage | None":
     if not bands:
         return None
     width = right - left
@@ -172,7 +186,9 @@ def _compose(doc, bands: list[_Band], left: float, right: float) -> bytes | None
             clip = fitz.Rect(left, band.top, right, band.bottom)
             page.show_pdf_page(fitz.Rect(0, y, width, y + h), doc, band.page, clip=clip)
             y += h + _GAP
-        return page.get_pixmap(dpi=_DPI).tobytes("png")
+        dpi = min(_DPI, int(72 * (_MAX_PIXELS / (width * height)) ** 0.5))
+        pix = page.get_pixmap(dpi=dpi, alpha=False)
+        return to_web(pix, (width, height))
 
 
 @dataclass
@@ -180,26 +196,27 @@ class WebImage:
     data: bytes
     width: int  # pixels
     height: int
+    display_width: int  # CSS px to show it at: its size in PDF points times DISPLAY_SCALE
+    display_height: int
     media_type: str = "image/webp"
     extension: str = "webp"
 
 
-def to_web(png: bytes) -> WebImage:
-    """Re-encode a rendered question for the browser: lossless WebP, so text
+def to_web(pix: "fitz.Pixmap", points: tuple[float, float]) -> WebImage:
+    """Encode a rendered question for the browser: lossless WebP, so text
     stays exactly as sharp, and greyscale unless the question has colour (a
-    coloured figure). About a third of the PNG's size on exam pages."""
-    with Image.open(io.BytesIO(png)) as source:
-        rgb = source.convert("RGB")
+    coloured figure). `points` is its size on the PDF page."""
+    rgb = Image.frombuffer("RGB", (pix.width, pix.height), pix.samples_mv, "raw", "RGB", pix.stride, 1)
     r, g, b = rgb.split()
     colourful = max(ImageChops.difference(r, g).getextrema()[1], ImageChops.difference(g, b).getextrema()[1]) > 48
+    del r, g, b
     image = rgb if colourful else rgb.convert("L")
     out = io.BytesIO()
     image.save(out, "WEBP", lossless=True, method=4)
-    return WebImage(out.getvalue(), image.width, image.height)
-
-
-def display_size(width: int, height: int) -> tuple[int, int]:
-    """The CSS size to show a rendered question at, from its size in pixels:
-    its size in PDF points, scaled by DISPLAY_SCALE."""
-    factor = DISPLAY_SCALE * 72 / _DPI
-    return round(width * factor), round(height * factor)
+    return WebImage(
+        out.getvalue(),
+        image.width,
+        image.height,
+        round(points[0] * DISPLAY_SCALE),
+        round(points[1] * DISPLAY_SCALE),
+    )

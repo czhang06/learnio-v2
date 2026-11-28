@@ -68,9 +68,9 @@ def question_image(name: str):
     return Response(data, media_type=_MEDIA_TYPES[match.group(1)], headers={"Cache-Control": _IMAGE_CACHE})
 
 
-@lru_cache(maxsize=256)
+@lru_cache(maxsize=128)
 def _image(name: str) -> bytes:
-    """Recently served images stay in memory (about 40 MB at most), saving a
+    """Recently served images stay in memory (about 20 MB at most), saving a
     round trip to the PDF store on every request. Failed reads are not cached."""
     return get_storage().get(f"images/{name}")
 
