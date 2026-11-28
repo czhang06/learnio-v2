@@ -2,7 +2,7 @@
 
 import type { KeyboardEvent } from "react";
 import { useCallback, useEffect, useRef, useState, useTransition } from "react";
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { usePathname, useRouter } from "next/navigation";
 import QuestionItem from "@/components/QuestionItem";
 import { errorMessage, listQuestions, listTopics } from "@/lib/api";

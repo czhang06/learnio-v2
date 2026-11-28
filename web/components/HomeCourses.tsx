@@ -1,9 +1,9 @@
 "use client";
 
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import { useAccount } from "@/lib/account";
 import type { Course } from "@/lib/api";
-import { coursePath } from "@/lib/courses";
+import { coursePath, courseTitleTransition } from "@/lib/courses";
 
 /** Every course, with the ones the signed-in visitor follows first. */
 export default function HomeCourses({ courses }: { courses: Course[] }) {
@@ -35,12 +35,24 @@ function CourseList({ courses }: { courses: Course[] }) {
     <ul className="course-cards">
       {courses.map((c) => (
         <li key={c.id}>
-          {/* prefetch: the whole course page, questions included, loads in
-              the background, so opening a course is instant. */}
-          <Link href={coursePath(c.code)} className="course-card" prefetch>
-            <span className="course-card-code">{c.code}</span>
-            {c.name && <span className="course-card-name">{c.name}</span>}
-          </Link>
+          <article className="course-card" aria-labelledby={"course-" + c.id}>
+            <h3 id={"course-" + c.id} className="course-card-code">
+              {/* prefetch: the whole course page, questions included, loads in
+                  the background, so opening a course is instant. */}
+              <Link href={coursePath(c.code)} prefetch style={{ viewTransitionName: courseTitleTransition(c.code) }}>
+                {c.code}
+              </Link>
+            </h3>
+            {c.name && <p className="course-card-name">{c.name}</p>}
+            <div className="course-card-actions">
+              <Link className="btn" href={coursePath(c.code, "practice")}>
+                Practice exam
+              </Link>
+              <Link className="btn-quiet" href={coursePath(c.code)}>
+                Browse questions
+              </Link>
+            </div>
+          </article>
         </li>
       ))}
     </ul>

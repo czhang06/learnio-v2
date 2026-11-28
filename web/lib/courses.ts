@@ -14,3 +14,9 @@ export function findCourse(courses: Course[], slug: string): Course | undefined 
   const wanted = decodeURIComponent(slug).toLowerCase();
   return courses.find((c) => courseSlug(c.code).toLowerCase() === wanted);
 }
+
+/** The view-transition name that joins a course's title on the home page to
+ * the course page's heading, so it glides from one to the other. */
+export function courseTitleTransition(code: string): string {
+  return "course-" + courseSlug(code).toLowerCase().replace(/[^a-z0-9-]/g, "-");
+}

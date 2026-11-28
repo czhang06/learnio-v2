@@ -1,4 +1,4 @@
-import Link from "next/link";
+import { Link } from "next-view-transitions";
 import CourseBar from "@/components/CourseBar";
 import SkipLink from "@/components/SkipLink";
 import { serverListCourses } from "@/lib/server-api";

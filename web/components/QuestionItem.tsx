@@ -15,10 +15,10 @@ interface Props {
 
 // Class names are written out in full: Tailwind keeps only the class names it
 // finds as literal strings in the source, so "mark-" + value would be dropped.
-const MARKS: { value: Result; label: string; className: string; numberClass: string; spoken: string }[] = [
-  { value: "right", label: "Got it right", className: "mark mark-right", numberClass: "question-number is-right", spoken: "marked right" },
-  { value: "wrong", label: "Got it wrong", className: "mark mark-wrong", numberClass: "question-number is-wrong", spoken: "marked wrong" },
-  { value: "skipped", label: "Skipped", className: "mark mark-skipped", numberClass: "question-number is-skipped", spoken: "skipped" },
+const MARKS: { value: Result; label: string; status: string; className: string }[] = [
+  { value: "right", label: "Got it", status: "Got it", className: "mark mark-right" },
+  { value: "wrong", label: "Missed it", status: "Missed", className: "mark mark-wrong" },
+  { value: "skipped", label: "Skipped", status: "Skipped", className: "mark mark-skipped" },
 ];
 
 function MarkIcon({ value }: { value: Result }) {
@@ -44,10 +44,44 @@ export default function QuestionItem({ question, number, result, onMark }: Props
   const marked = MARKS.find((m) => m.value === result);
   return (
     <article className="question">
-      <span className={marked ? marked.numberClass : "question-number"} aria-hidden="true">
-        {marked ? <MarkIcon value={marked.value} /> : number}
-      </span>
-      <div>
+      {/* The marking margin: the number, how it went, and the marks. Marking
+          tints the margin, so the state reads at a glance, and not by colour
+          alone: the label and the pressed button say it too. */}
+      <div className="question-margin" data-mark={marked?.value}>
+        <div className="question-margin-head" aria-hidden="true">
+          <span className="question-number">{number}</span>
+          {/* Keyed, so it fades in again whenever the mark changes. */}
+          {marked && (
+            <span key={marked.value} className="question-status">
+              {marked.status}
+            </span>
+          )}
+        </div>
+        {question.topics.length > 0 && <p className="question-topics">On {question.topics.join(", ")}</p>}
+        {onMark && (
+          <div className="marks no-print" role="group" aria-label={"How did question " + number + " go?"}>
+            {MARKS.map((m) => (
+              <button
+                key={m.value}
+                type="button"
+                className={m.className}
+                aria-pressed={result === m.value}
+                onClick={() => onMark(result === m.value ? null : m.value)}
+              >
+                <MarkIcon value={m.value} />
+                {m.label}
+              </button>
+            ))}
+          </div>
+        )}
+        {account.status === "signed-in" && (
+          <button type="button" className="text-button save-button no-print" aria-pressed={saved} onClick={toggleSave}>
+            {saved ? "Saved" : "Save for later"}
+            {saveError && <span className="sr-note"> (could not save, try again)</span>}
+          </button>
+        )}
+      </div>
+      <div className="question-body">
         {question.image_url ? (
           <>
             {/* The question as printed: matrices, maths and figures survive
@@ -76,39 +110,6 @@ export default function QuestionItem({ question, number, result, onMark }: Props
             <QuestionText blocks={parsed.blocks} />
           </>
         )}
-        {onMark && (
-          <div className="marks no-print" role="group" aria-label={"How did question " + number + " go?"}>
-            {MARKS.map((m) => (
-              <button
-                key={m.value}
-                type="button"
-                className={m.className}
-                aria-pressed={result === m.value}
-                onClick={() => onMark(result === m.value ? null : m.value)}
-              >
-                <MarkIcon value={m.value} />
-                {m.label}
-              </button>
-            ))}
-          </div>
-        )}
-        <div className="question-meta no-print">
-          {account.status === "signed-in" && (
-            <button type="button" className="text-button save-button" aria-pressed={saved} onClick={toggleSave}>
-              {saved ? "Saved" : "Save"}
-              {saveError && <span className="sr-note"> (could not save, try again)</span>}
-            </button>
-          )}
-          {question.topics.length > 0 && (
-            <span className="topic-tags">
-              {question.topics.map((t) => (
-                <span key={t} className="topic-tag">
-                  {t}
-                </span>
-              ))}
-            </span>
-          )}
-        </div>
       </div>
     </article>
   );
