@@ -16,7 +16,9 @@ export default function CourseNav({ code }: { code: string }) {
   return (
     <nav className="tabs no-print" aria-label={code}>
       {links.map((l) => (
-        <Link key={l.href} href={l.href} className="tab" aria-current={decodeURIComponent(l.href) === current ? "page" : undefined}>
+        // prefetch: the course's other pages load in the background, so
+        // switching between them doesn't wait on the server.
+        <Link key={l.href} href={l.href} prefetch className="tab" aria-current={decodeURIComponent(l.href) === current ? "page" : undefined}>
           {l.label}
         </Link>
       ))}

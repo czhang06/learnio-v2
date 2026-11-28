@@ -261,7 +261,12 @@ export default function ExamGenerator({ course, topics }: Props) {
           <Syllabus course={course} topics={topics} exam={exam} marks={marks} />
         )}
         {exam && exam.questions.length > 0 && (
-          <div className="sheet">
+          // Keyed by attempt (or questions), so a new exam slides in, and the
+          // current one fades while another is being generated.
+          <div
+            key={exam.attempt_id ?? exam.questions.map((q) => q.id).join(",")}
+            className={"sheet sheet-enter" + (busy ? " is-stale" : "")}
+          >
             <header className="sheet-head">
               <div>
                 <h2 className="sheet-title" ref={sheetTitle} tabIndex={-1}>
@@ -284,7 +289,7 @@ export default function ExamGenerator({ course, topics }: Props) {
             </header>
             <ol className="questions">
               {exam.questions.map((q, i) => (
-                <li key={q.id}>
+                <li key={q.id} className="q-enter" style={{ animationDelay: 120 + Math.min(i, 6) * 45 + "ms" }}>
                   <QuestionItem
                     question={q}
                     number={i + 1}
