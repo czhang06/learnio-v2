@@ -35,7 +35,9 @@ function CourseList({ courses }: { courses: Course[] }) {
     <ul className="course-cards">
       {courses.map((c) => (
         <li key={c.id}>
-          <Link href={coursePath(c.code)} className="course-card">
+          {/* prefetch: the whole course page, questions included, loads in
+              the background, so opening a course is instant. */}
+          <Link href={coursePath(c.code)} className="course-card" prefetch>
             <span className="course-card-code">{c.code}</span>
             {c.name && <span className="course-card-name">{c.name}</span>}
           </Link>
