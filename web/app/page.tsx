@@ -19,8 +19,10 @@ export default async function Home() {
       <CourseBar courses={courses} />
       <main className="main" id="main" tabIndex={-1}>
         <header className="course-head">
-          <h1 className="course-code">LearnIO</h1>
-          <p className="course-name">Past exams, split into questions you can practise on.</p>
+          <h1 className="home-title">Sit a past exam. Mark it yourself.</h1>
+          <p className="home-lede">
+            Questions appear exactly as they were printed. Whatever you miss comes back more often next time.
+          </p>
         </header>
         {courses === null ? (
           <ApiWaking />

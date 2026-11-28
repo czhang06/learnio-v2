@@ -3,41 +3,67 @@
 @tailwind utilities;
 
 /*
- * Cool neutrals, graphite ink, one ultramarine accent.
- * The accent only ever means "selected" or "the main action here".
+ * A white exam sheet on a grey desk. One ink, and three marks that differ in
+ * lightness as well as hue: blue for got it, amber for missed, slate for
+ * skipped. Blue also means "selected" or "the main action here".
  */
 :root {
-  --canvas: #f5f6f8;
-  --surface: #ffffff;
-  --ink: #15171c;
-  --muted: #5b616e;
-  --line: #e2e4e9;
-  --line-strong: #cdd1d8;
-  --well: #eff1f4; /* code blocks, segmented-control track */
-  --accent: #3b3bf0;
+  --canvas: #e4e7eb; /* the desk */
+  --surface: #ffffff; /* the sheet */
+  --ink: #23262b;
+  --muted: #555b65;
+  --line: #e3e6ea;
+  --line-strong: #c9ced6;
+  --well: #f3f4f6; /* the marking margin, code blocks, segmented-control track */
+  --accent: #2457ff;
   --accent-ink: #ffffff;
-  --accent-wash: #ececfe;
-  --accent-text: #2a2ac4;
+  --accent-wash: #e8eeff;
+  --accent-text: #1a44d6;
+  --right: #2457ff;
+  --right-ink: #ffffff;
+  --right-wash: #e8eeff;
+  --right-text: #1a44d6;
+  --wrong: #e39b2d;
+  --wrong-ink: #1b1e28;
+  --wrong-wash: #fcf0dc;
+  --wrong-text: #8a5200;
+  --skip: #5e6576;
+  --skip-ink: #ffffff;
+  --skip-wash: #eceef1;
+  --skip-text: #474d5a;
   --danger: #b4261a;
   --danger-wash: #fdeeec;
   --ok: #11704f;
   --ok-wash: #e6f4ee;
-  --raise: 0 1px 2px rgb(21 23 28 / 0.08), 0 0 0 1px rgb(21 23 28 / 0.06);
+  --raise: 0 1px 0 #cfd4da, 0 24px 48px -28px rgb(30 40 55 / 0.45);
+  --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #111216;
-    --surface: #191b21;
+    --canvas: #121418;
+    --surface: #1b1e24;
     --ink: #eceef2;
-    --muted: #9a9fab;
-    --line: #2a2d35;
-    --line-strong: #3b3f4a;
-    --well: #22252c;
-    --accent: #8b8dff;
-    --accent-ink: #0d0e2b;
-    --accent-wash: #25264c;
-    --accent-text: #bcbdff;
+    --muted: #a0a6b1;
+    --line: #2a2e36;
+    --line-strong: #3b404a;
+    --well: #22262d;
+    --accent: #7d9bff;
+    --accent-ink: #0b1430;
+    --accent-wash: #1d2645;
+    --accent-text: #a9bcff;
+    --right: #7d9bff;
+    --right-ink: #0b1430;
+    --right-wash: #1d2645;
+    --right-text: #a9bcff;
+    --wrong: #f0b25a;
+    --wrong-ink: #1b1e28;
+    --wrong-wash: #3a2a12;
+    --wrong-text: #f3c27a;
+    --skip: #8a91a0;
+    --skip-ink: #121418;
+    --skip-wash: #262a31;
+    --skip-text: #c3c8d1;
     --danger: #ff8f84;
     --danger-wash: #3a1c19;
     --ok: #63d4a7;
@@ -89,7 +115,7 @@ body {
   .wordmark {
     flex: none;
     font-size: 1.1875rem;
-    font-stretch: 75%;
+    letter-spacing: -0.03em;
     font-weight: 700;
     letter-spacing: -0.01em;
   }
@@ -185,10 +211,10 @@ body {
     margin-bottom: 1.75rem;
   }
   .course-code {
+    width: fit-content; /* so the title glides in from the home page at its own size */
     font-size: clamp(3rem, 9vw, 5.5rem);
-    font-stretch: 75%;
-    font-weight: 600;
-    letter-spacing: -0.025em;
+    font-weight: 800;
+    letter-spacing: -0.035em;
     line-height: 0.9;
   }
   .course-name {
@@ -204,37 +230,63 @@ body {
   .home-section h2 {
     margin-bottom: 0.875rem;
   }
+  /* Each course is a sheet on the desk. */
   .course-cards {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-    gap: 0.75rem;
+    grid-template-columns: repeat(auto-fill, minmax(min(22rem, 100%), 1fr));
+    gap: 1.5rem;
   }
   .course-card {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
     height: 100%;
-    padding: 1rem 1.125rem;
-    border: 1px solid var(--line);
-    border-radius: 10px;
+    padding: 2rem clamp(1.25rem, 3vw, 2.25rem);
+    border-radius: 4px;
     background: var(--surface);
-    transition: border-color 0.15s, box-shadow 0.15s;
-  }
-  .course-card:hover {
-    border-color: var(--line-strong);
-    box-shadow: 0 4px 14px -6px rgb(21 23 28 / 0.18);
+    box-shadow: var(--raise);
   }
   .course-card-code {
-    font-size: 1.375rem;
-    font-weight: 600;
-    font-stretch: 85%;
-    letter-spacing: -0.01em;
+    font-size: 2.5rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+  }
+  .course-card-code a {
+    display: inline-block;
+    text-decoration: none;
+  }
+  .course-card-code a:hover {
+    color: var(--accent-text);
   }
   .course-card-name {
     color: var(--muted);
-    font-size: 0.9375rem;
   }
-
+  .course-card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: auto;
+    padding-top: 1.25rem;
+    border-top: 2px solid var(--ink);
+  }
+  .course-card-actions > * {
+    min-height: 2.75rem;
+  }
+  .home-title {
+    max-width: 46rem;
+    font-size: clamp(2.5rem, 6vw, 4rem);
+    font-weight: 800;
+    letter-spacing: -0.035em;
+    line-height: 1;
+  }
+  .home-lede {
+    max-width: 34rem;
+    margin-top: 1rem;
+    font-size: 1.1875rem;
+    line-height: 1.5;
+    color: var(--muted);
+  }
   /* Segmented control for the three views. */
   .tabs {
     display: inline-flex;
@@ -314,7 +366,7 @@ body {
   .wake-panel-title {
     margin-top: 0.5rem;
     font-size: clamp(2.25rem, 7vw, 3.5rem);
-    font-stretch: 75%;
+    letter-spacing: -0.03em;
     font-weight: 600;
     letter-spacing: -0.02em;
     line-height: 1;
@@ -505,29 +557,6 @@ body {
   }
   /* ---------- the question sheet ---------- */
 
-  .sheet {
-    border: 1px solid var(--line);
-    border-radius: 10px;
-    background: var(--surface);
-  }
-  .questions > li + li {
-    border-top: 1px solid var(--line);
-  }
-
-  .question {
-    display: grid;
-    grid-template-columns: 3.5rem minmax(0, 1fr);
-    padding: 1.75rem clamp(1rem, 3vw, 2rem) 1.75rem 0;
-  }
-  .question-number {
-    padding-top: 0.0625rem;
-    font-size: 1.375rem;
-    font-stretch: 75%;
-    font-variant-numeric: tabular-nums;
-    font-weight: 600;
-    line-height: 1.2;
-    text-align: center;
-  }
   .question-marks {
     float: right;
     margin: 0.125rem 0 0.5rem 1rem;
@@ -608,27 +637,6 @@ body {
     color: var(--ink);
   }
 
-  .question-meta {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 0.5rem 1.25rem;
-    clear: both;
-    margin-top: 1.25rem;
-    font-size: 0.8125rem;
-    color: var(--muted);
-  }
-  .topic-tags {
-    display: inline-flex;
-    flex-wrap: wrap;
-    gap: 0.375rem;
-  }
-  .topic-tag {
-    padding: 0.0625rem 0.5rem;
-    border-radius: 4px;
-    background: var(--well);
-    color: var(--ink);
-  }
 
   .below-sheet {
     display: flex;
@@ -644,11 +652,225 @@ body {
   }
   .empty-title {
     font-size: 1.375rem;
-    font-stretch: 75%;
+    letter-spacing: -0.03em;
     font-weight: 600;
   }
   .empty p + p {
     margin-top: 0.5rem;
+    color: var(--muted);
+  }
+
+  /* ---------- the question sheet: a white exam sheet on the desk ---------- */
+
+  .sheet {
+    border-radius: 4px;
+    background: var(--surface);
+    box-shadow: var(--raise);
+  }
+  .questions > li + li {
+    border-top: 1px solid var(--line);
+  }
+  .question {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.5rem 2.5rem;
+    padding: 2rem clamp(1rem, 4vw, 3rem);
+  }
+  /* The marking margin. Marking tints it: blue got it, amber missed, slate
+     skipped; the label and the pressed button say the same in words. */
+  .question-margin {
+    flex: 1 1 11rem;
+    max-width: 13rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    align-self: flex-start;
+    padding: 1rem;
+    border-radius: 10px;
+    background: var(--well);
+    transition: background-color 0.4s ease;
+  }
+  .question-margin[data-mark="right"] {
+    background: var(--right-wash);
+    --mark-text: var(--right-text);
+  }
+  .question-margin[data-mark="wrong"] {
+    background: var(--wrong-wash);
+    --mark-text: var(--wrong-text);
+  }
+  .question-margin[data-mark="skipped"] {
+    background: var(--skip-wash);
+    --mark-text: var(--skip-text);
+  }
+  .question-margin-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+  }
+  .question-number {
+    font-size: 2.5rem;
+    font-variant-numeric: tabular-nums;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    color: var(--mark-text, var(--ink));
+    transition: color 0.3s ease;
+  }
+  .question-status {
+    font-size: 0.875rem;
+    font-weight: 700;
+    color: var(--mark-text);
+    animation: status-in 0.3s ease both;
+  }
+  .question-topics {
+    font-size: 0.875rem;
+    color: var(--muted);
+  }
+  .question-margin[data-mark] .question-topics {
+    color: var(--ink);
+  }
+  .question-body {
+    flex: 999 1 30rem;
+    min-width: 0;
+  }
+  .save-button {
+    align-self: flex-start;
+    font-size: 0.875rem;
+  }
+
+  /* Marks: full-width buttons down the margin. The pressed one fills with its
+     colour, which fades in, and swells a little and settles. */
+  .marks {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    width: 100%;
+    min-height: 2.75rem;
+    padding: 0 0.75rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 8px;
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.9375rem;
+    font-weight: 500;
+    text-align: left;
+    transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease, transform 0.12s ease;
+  }
+  .mark:hover {
+    border-color: var(--ink);
+  }
+  .mark:active {
+    transform: scale(0.97);
+  }
+  .mark .mark-icon {
+    color: var(--muted);
+    transition: color 0.28s ease;
+  }
+  .mark[aria-pressed="true"] {
+    font-weight: 700;
+  }
+  .mark[aria-pressed="true"] .mark-icon {
+    color: currentColor;
+  }
+  .mark-right[aria-pressed="true"] {
+    border-color: var(--right);
+    background: var(--right);
+    color: var(--right-ink);
+    animation: pop-right 0.32s var(--ease-out);
+  }
+  .mark-wrong[aria-pressed="true"] {
+    border-color: var(--wrong);
+    background: var(--wrong);
+    color: var(--wrong-ink);
+    animation: pop-wrong 0.32s var(--ease-out);
+  }
+  .mark-skipped[aria-pressed="true"] {
+    border-color: var(--skip);
+    background: var(--skip);
+    color: var(--skip-ink);
+    animation: pop-skipped 0.32s var(--ease-out);
+  }
+
+  /* The course's syllabus above a practice exam: each topic in the exam fills
+     with how its questions went, so the weak ones stand out. */
+  .syllabus {
+    margin-bottom: 1.25rem;
+  }
+  .syllabus-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 0.25rem 1.25rem;
+  }
+  .syllabus-title {
+    font-size: 1rem;
+    font-weight: 700;
+  }
+  .syllabus-topics {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.375rem;
+    margin-top: 0.75rem;
+  }
+  .syllabus-topic {
+    flex: 1 1 6rem;
+    display: flex;
+    align-items: center;
+    min-height: 2.5rem;
+    padding: 0.375rem 0.625rem;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 6px;
+    color: var(--muted);
+    font-size: 0.8125rem;
+    font-weight: 500;
+    transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+  }
+  .syllabus-topic[data-state="open"] {
+    border-color: var(--ink);
+    background: var(--surface);
+    color: var(--ink);
+  }
+  .syllabus-topic[data-state="right"] {
+    border-color: var(--right);
+    background: var(--right);
+    color: var(--right-ink);
+    animation: pop-right 0.32s var(--ease-out);
+  }
+  .syllabus-topic[data-state="wrong"] {
+    border-color: var(--wrong);
+    background: var(--wrong);
+    color: var(--wrong-ink);
+    animation: pop-wrong 0.32s var(--ease-out);
+  }
+  .syllabus-topic[data-state="skipped"] {
+    border-color: var(--skip);
+    background: var(--skip);
+    color: var(--skip-ink);
+    animation: pop-skipped 0.32s var(--ease-out);
+  }
+
+  /* The running score in the sheet's corner; keyed, so it bumps on change. */
+  .sheet-score {
+    text-align: right;
+  }
+  .sheet-score-value {
+    display: inline-block;
+    font-size: 2.75rem;
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
+    animation: bump 0.32s var(--ease-out);
+  }
+  .sheet-score-note {
+    display: block;
     color: var(--muted);
   }
 
@@ -675,15 +897,20 @@ body {
   }
 
   .sheet-head {
-    padding: 1.75rem clamp(1rem, 3vw, 2rem);
-    border-bottom: 1px solid var(--line);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem 1.5rem;
+    margin: 0 clamp(1rem, 4vw, 3rem);
+    padding: 2.25rem 0 1.5rem;
+    border-bottom: 2px solid var(--ink);
   }
   .sheet-title {
-    font-size: 1.75rem;
-    font-stretch: 75%;
-    font-weight: 600;
-    letter-spacing: -0.01em;
-    line-height: 1.1;
+    font-size: clamp(2rem, 4vw, 3rem);
+    font-weight: 800;
+    letter-spacing: -0.03em;
+    line-height: 1;
   }
   .sheet-facts {
     margin-top: 0.25rem;
@@ -694,7 +921,7 @@ body {
 
   .guide-title {
     font-size: clamp(3rem, 9vw, 5.5rem);
-    font-stretch: 75%;
+    letter-spacing: -0.03em;
     font-weight: 600;
     letter-spacing: -0.025em;
     line-height: 0.9;
@@ -720,7 +947,7 @@ body {
   }
   .guide-step-number {
     font-size: 2.75rem;
-    font-stretch: 75%;
+    letter-spacing: -0.03em;
     font-variant-numeric: tabular-nums;
     font-weight: 600;
     line-height: 0.9;
@@ -804,7 +1031,7 @@ body {
   }
   .dropzone-file {
     font-size: 1.375rem;
-    font-stretch: 75%;
+    letter-spacing: -0.03em;
     font-weight: 600;
     overflow-wrap: anywhere;
   }
@@ -882,73 +1109,6 @@ body {
     font-size: 0.875rem;
   }
 
-  /* Marking yourself in an exam attempt. A marked answer fills with its
-     colour and keeps its icon; the question's number turns into the same
-     badge, so the state reads at a glance and not by colour alone. */
-  .marks {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
-    margin-top: 1rem;
-  }
-  .mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.375rem;
-    min-height: 2.5rem;
-    padding: 0 0.875rem;
-    border: 1px solid var(--line-strong);
-    border-radius: 6px;
-    background: var(--surface);
-    font-size: 0.875rem;
-    font-weight: 500;
-  }
-  .mark .mark-icon {
-    color: var(--muted);
-  }
-  .mark:hover {
-    border-color: var(--muted);
-  }
-  .mark[aria-pressed="true"] {
-    color: var(--surface);
-    font-weight: 600;
-  }
-  .mark[aria-pressed="true"] .mark-icon {
-    color: currentColor;
-  }
-  .mark-right[aria-pressed="true"] {
-    border-color: var(--ok);
-    background: var(--ok);
-  }
-  .mark-wrong[aria-pressed="true"] {
-    border-color: var(--danger);
-    background: var(--danger);
-  }
-  .mark-skipped[aria-pressed="true"] {
-    border-color: var(--muted);
-    background: var(--muted);
-  }
-  .question-number.is-right,
-  .question-number.is-wrong,
-  .question-number.is-skipped {
-    display: grid;
-    width: 2rem;
-    height: 2rem;
-    margin: 0 auto;
-    padding: 0;
-    place-items: center;
-    border-radius: 999px;
-    color: var(--surface);
-  }
-  .question-number.is-right {
-    background: var(--ok);
-  }
-  .question-number.is-wrong {
-    background: var(--danger);
-  }
-  .question-number.is-skipped {
-    background: var(--muted);
-  }
 
   .filters-loading {
     height: 24rem;
@@ -986,7 +1146,7 @@ body {
     outline: none;
   }
   .sheet-foot {
-    padding: 1.5rem clamp(1rem, 3vw, 2rem) 1.75rem 3.5rem;
+    padding: 1.75rem clamp(1rem, 4vw, 3rem) 2rem;
     align-items: center;
   }
   .results {
@@ -1098,11 +1258,48 @@ body {
   .option[aria-checked="true"] {
     border-color: var(--accent);
   }
-  .question {
-    grid-template-columns: 2.5rem minmax(0, 1fr);
-  }
   .q-part {
     grid-template-columns: 1.625rem minmax(0, 1fr);
+  }
+  /* The margin becomes a strip above the question: number, label and
+     topics on one line, the marks side by side under them. */
+  .question {
+    gap: 1rem;
+    padding: 1.5rem 1rem;
+  }
+  .question-margin {
+    flex-basis: 100%;
+    max-width: none;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem 1rem;
+    padding: 0.625rem 0.875rem;
+  }
+  .question-margin-head {
+    min-height: 0;
+    gap: 0.75rem;
+  }
+  .question-number {
+    font-size: 1.75rem;
+  }
+  .marks {
+    flex-direction: row;
+    flex-basis: 100%;
+  }
+  .mark {
+    flex: 1 1 0;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0 0.375rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+  .sheet-score {
+    text-align: left;
+  }
+  .sheet-score-value {
+    font-size: 2rem;
   }
 }
 
@@ -1139,7 +1336,16 @@ body {
     text-align: center;
   }
   .question {
-    padding-right: 0;
+    padding: 1rem 0;
+    flex-wrap: nowrap;
+  }
+  .sheet {
+    box-shadow: none;
+  }
+  .question-margin {
+    flex: 0 0 3rem;
+    padding: 0;
+    background: none;
   }
   .questions > li {
     break-inside: avoid;
@@ -1166,5 +1372,51 @@ body {
   .question-paper {
     padding: 0;
     filter: none;
+  }
+}
+
+/* ---------- motion ---------- */
+
+/* One name per mark, so switching straight from one mark to another plays
+   the pop again (an animation restarts only when its name changes). */
+@keyframes pop-right {
+  35% { transform: scale(1.03); }
+}
+@keyframes pop-wrong {
+  35% { transform: scale(1.03); }
+}
+@keyframes pop-skipped {
+  35% { transform: scale(1.03); }
+}
+@keyframes bump {
+  35% { transform: scale(1.05); }
+}
+@keyframes status-in {
+  from { opacity: 0; transform: translateY(4px); }
+}
+
+/* Page changes: a quick cross-fade, and a course's code glides from its card
+   on the home page into the course page's heading. */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 0.2s;
+  animation-timing-function: ease;
+}
+::view-transition-group(*) {
+  animation-duration: 0.35s;
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition-duration: 0.01ms !important;
+  }
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none !important;
   }
 }

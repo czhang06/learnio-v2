@@ -5,6 +5,7 @@ import CourseBar from "@/components/CourseBar";
 import CourseNav from "@/components/CourseNav";
 import FollowButton from "@/components/FollowButton";
 import SkipLink from "@/components/SkipLink";
+import { courseTitleTransition } from "@/lib/courses";
 import { CourseStateProvider } from "@/lib/courseState";
 import { serverFindCourse } from "@/lib/server-api";
 
@@ -36,7 +37,9 @@ export default async function CourseLayout({ children, params }: { children: Rea
       <CourseBar courses={courses} selected={course.code} />
       <main className="main" id="main" tabIndex={-1}>
         <header className="course-head no-print">
-          <h1 className="course-code">{course.code}</h1>
+          <h1 className="course-code" style={{ viewTransitionName: courseTitleTransition(course.code) }}>
+            {course.code}
+          </h1>
           {course.name && <p className="course-name">{course.name}</p>}
           <FollowButton code={course.code} />
         </header>

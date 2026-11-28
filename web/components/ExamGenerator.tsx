@@ -184,6 +184,8 @@ export default function ExamGenerator({ course, topics }: Props) {
     }
   }
 
+  const rightSoFar = Object.values(marks).filter((m) => m === "right").length;
+
   return (
     <section aria-label="Practice exam">
       <form onSubmit={submit} className="setup no-print">
@@ -255,16 +257,30 @@ export default function ExamGenerator({ course, topics }: Props) {
             <p>Pick more topics, or none to draw from every topic, then generate again.</p>
           </div>
         )}
+        {exam && exam.questions.length > 0 && topics.length > 0 && (
+          <Syllabus course={course} topics={topics} exam={exam} marks={marks} />
+        )}
         {exam && exam.questions.length > 0 && (
           <div className="sheet">
             <header className="sheet-head">
-              <h2 className="sheet-title" ref={sheetTitle} tabIndex={-1}>
-                {exam.course_code} practice exam
-              </h2>
-              <p className="sheet-facts">
-                {exam.questions.length} question{exam.questions.length === 1 ? "" : "s"}
-                {total ? ", " + formatMarks(total) + " in total" : ""}
-              </p>
+              <div>
+                <h2 className="sheet-title" ref={sheetTitle} tabIndex={-1}>
+                  Practice exam
+                </h2>
+                <p className="sheet-facts">
+                  {exam.questions.length} question{exam.questions.length === 1 ? "" : "s"}
+                  {total ? ", " + formatMarks(total) + " in total" : ""}
+                </p>
+              </div>
+              {exam.attempt_id && (
+                <p className="sheet-score">
+                  {/* Keyed, so the number bumps when it changes. */}
+                  <span key={rightSoFar} className="sheet-score-value">
+                    {rightSoFar} of {exam.questions.length}
+                  </span>
+                  <span className="sheet-score-note">right so far</span>
+                </p>
+              )}
             </header>
             <ol className="questions">
               {exam.questions.map((q, i) => (
@@ -312,6 +328,51 @@ export default function ExamGenerator({ course, topics }: Props) {
           </ul>
         </section>
       )}
+    </section>
+  );
+}
+
+type TopicState = "open" | "right" | "wrong" | "skipped";
+
+/** How a topic went in this exam: missed beats skipped beats got it, so a
+ * topic with any missed question shows as missed. */
+function topicStates(exam: Exam, marks: Record<number, Result | null>): Map<string, TopicState> {
+  const rank: Record<TopicState, number> = { open: 0, right: 1, skipped: 2, wrong: 3 };
+  const states = new Map<string, TopicState>();
+  for (const q of exam.questions) {
+    const mark = marks[q.id];
+    const state: TopicState = mark ?? "open";
+    for (const t of q.topics) {
+      const before = states.get(t);
+      // An unmarked question keeps the topic open until every one is marked.
+      if (!before || (before !== "open" && (state === "open" || rank[state] > rank[before]))) states.set(t, state);
+    }
+  }
+  return states;
+}
+
+function Syllabus({ course, topics, exam, marks }: { course: string; topics: string[]; exam: Exam; marks: Record<number, Result | null> }) {
+  const states = topicStates(exam, marks);
+  const label: Record<TopicState, string> = { open: "in this exam", right: "got it", wrong: "missed", skipped: "skipped" };
+  return (
+    <section className="syllabus no-print" aria-labelledby="syllabus-title">
+      <div className="syllabus-head">
+        <h2 id="syllabus-title" className="syllabus-title">
+          {course} syllabus
+        </h2>
+        <p className="hint">Blue: got it. Amber: missed, so it comes back more often.</p>
+      </div>
+      <ul className="syllabus-topics">
+        {topics.map((t) => {
+          const state = states.get(t);
+          return (
+            <li key={t} className="syllabus-topic" data-state={state}>
+              {t}
+              {state && <span className="sr-note">, {label[state]}</span>}
+            </li>
+          );
+        })}
+      </ul>
     </section>
   );
 }
