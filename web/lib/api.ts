@@ -300,3 +300,21 @@ export function listAttempts(courseCode: string): Promise<AttemptSummary[]> {
 export function retryAttempt(attemptId: number): Promise<Exam> {
   return request<Exam>("/api/attempts/" + attemptId + "/retry", { method: "POST" });
 }
+
+export interface TopicScore {
+  topic: string;
+  right: number;
+  wrong: number;
+}
+
+/** How the signed-in user has done in a course, by topic, over every practice exam. */
+export interface CoursePlan {
+  course_code: string;
+  attempts: number;
+  /** Weakest first; only topics with marked answers. */
+  topics: TopicScore[];
+}
+
+export function getStudyPlan(): Promise<CoursePlan[]> {
+  return request<CoursePlan[]>("/api/study-plan");
+}

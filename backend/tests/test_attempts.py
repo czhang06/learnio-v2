@@ -145,3 +145,40 @@ def test_two_accounts_get_different_exams(client, token, make_course, add_questi
     bob_exam = {q["id"] for q in _exam(client, bob, num_questions=10)["questions"]}
     assert len(first_ada & second_ada) < 5
     assert bob_exam != second_ada
+
+
+def test_study_plan_totals_every_attempt_by_topic(client, token, make_course, add_questions):
+    course = make_course(topics=("arrays", "graphs", "hashing"))
+    add_questions(course, 2, topics=["arrays"])
+    add_questions(course, 2, topics=["graphs"])
+    me = token()
+    assert client.get("/api/study-plan", headers=me).json() == []
+
+    for _ in range(2):  # two exams, the same marks each time
+        exam = _exam(client, me, num_questions=4)
+        for q in exam["questions"]:
+            result = "right" if q["topics"] == ["arrays"] else "wrong"
+            client.put(f"/api/attempts/{exam['attempt_id']}/answers/{q['id']}", json={"result": result}, headers=me)
+    _exam(client, me, num_questions=4)  # a third, not marked: counted, adds no marks
+
+    plan = client.get("/api/study-plan", headers=me).json()
+    assert plan == [
+        {
+            "course_code": "CS101",
+            "attempts": 3,
+            "topics": [  # weakest first; hashing was never practised, so it isn't listed
+                {"topic": "graphs", "right": 0, "wrong": 4},
+                {"topic": "arrays", "right": 4, "wrong": 0},
+            ],
+        }
+    ]
+
+
+def test_study_plan_is_private_and_needs_sign_in(client, token, make_course, add_questions):
+    add_questions(make_course(), 4)
+    ada = token("ada")
+    exam = _exam(client, ada, num_questions=2)
+    q = exam["questions"][0]["id"]
+    client.put(f"/api/attempts/{exam['attempt_id']}/answers/{q}", json={"result": "right"}, headers=ada)
+    assert client.get("/api/study-plan").status_code == 401
+    assert client.get("/api/study-plan", headers=token("bob")).json() == []
