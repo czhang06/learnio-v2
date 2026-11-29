@@ -7,9 +7,9 @@ from sqlalchemy import case, func, select
 from sqlalchemy.orm import Session, selectinload
 
 from ..deps import get_course
-from ..models import Attempt, AttemptAnswer, Question, Topic, UsageEvent, User, question_topics
+from ..models import Attempt, AttemptAnswer, Course, Question, Topic, UsageEvent, User, question_topics
 from ..questions.service import to_out
-from .schemas import AttemptOut, AttemptQuestion, AttemptSummary, ExamOut, ExamRequest, Tally, TopicScore
+from .schemas import AttemptOut, AttemptQuestion, AttemptSummary, CoursePlan, ExamOut, ExamRequest, Tally, TopicScore
 
 # Signed-in users draw from a random pool of this many questions, weighted by
 # how they have done; a pool keeps the sampler fast on very large courses.
@@ -129,6 +129,44 @@ def _summary(attempt: Attempt) -> AttemptSummary:
     )
 
 
+def _weakest_first(scores: list[TopicScore]) -> list[TopicScore]:
+    """Weakest first by the smoothed share wrong, (wrong + 1) / (marked + 2),
+    the same measure exams use to lean toward a topic."""
+    return sorted(scores, key=lambda s: (-(s.wrong + 1) / (s.right + s.wrong + 2), s.topic))
+
+
+def study_plan(session: Session, user: User) -> list[CoursePlan]:
+    """Per course the user has practised: right and wrong answers by topic,
+    over all their attempts. Two grouped queries, whatever the history size."""
+    attempts = dict(
+        session.execute(
+            select(Course.code, func.count(Attempt.id))
+            .join(Course, Course.id == Attempt.course_id)
+            .where(Attempt.user_id == user.id)
+            .group_by(Course.code)
+        ).all()
+    )
+    right = func.sum(case((AttemptAnswer.result == "right", 1), else_=0))
+    wrong = func.sum(case((AttemptAnswer.result == "wrong", 1), else_=0))
+    rows = session.execute(
+        select(Course.code, Topic.name, right, wrong)
+        .select_from(AttemptAnswer)
+        .join(Attempt, Attempt.id == AttemptAnswer.attempt_id)
+        .join(Course, Course.id == Attempt.course_id)
+        .join(question_topics, question_topics.c.question_id == AttemptAnswer.question_id)
+        .join(Topic, Topic.id == question_topics.c.topic_id)
+        .where(Attempt.user_id == user.id, AttemptAnswer.result.in_(["right", "wrong"]))
+        .group_by(Course.code, Topic.name)
+    )
+    by_course: dict[str, list[TopicScore]] = {}
+    for code, topic, r, w in rows:
+        by_course.setdefault(code, []).append(TopicScore(topic=topic, right=r, wrong=w))
+    return [
+        CoursePlan(course_code=code, attempts=n, topics=_weakest_first(by_course.get(code, [])))
+        for code, n in sorted(attempts.items())
+    ]
+
+
 def attempt_out(session: Session, user: User, attempt_id: int) -> AttemptOut:
     attempt = _attempt(session, user, attempt_id)
     by_topic: dict[str, Counter] = {}
@@ -139,8 +177,7 @@ def attempt_out(session: Session, user: User, attempt_id: int) -> AttemptOut:
         if a.result in ("right", "wrong"):
             for name in out.topics:
                 by_topic.setdefault(name, Counter())[a.result] += 1
-    scores = [TopicScore(topic=t, right=c["right"], wrong=c["wrong"]) for t, c in by_topic.items()]
-    scores.sort(key=lambda s: (-(s.wrong + 1) / (s.right + s.wrong + 2), s.topic))
+    scores = _weakest_first([TopicScore(topic=t, right=c["right"], wrong=c["wrong"]) for t, c in by_topic.items()])
     return AttemptOut(**_summary(attempt).model_dump(), topics=attempt.topics, questions=questions, by_topic=scores)
 
 

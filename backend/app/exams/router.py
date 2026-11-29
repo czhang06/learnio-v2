@@ -5,7 +5,7 @@ from ..db import get_session
 from ..deps import current_user, require_user
 from ..models import User
 from . import service
-from .schemas import AttemptOut, AttemptSummary, ExamOut, ExamRequest, MarkIn
+from .schemas import AttemptOut, AttemptSummary, CoursePlan, ExamOut, ExamRequest, MarkIn
 
 router = APIRouter(prefix="/api")
 
@@ -28,6 +28,12 @@ def history(
     session: Session = Depends(get_session),
 ):
     return service.history(session, user, course_code, limit)
+
+
+@router.get("/study-plan", response_model=list[CoursePlan])
+def study_plan(user: User = Depends(require_user), session: Session = Depends(get_session)):
+    """The signed-in user's results by topic in each course they've practised."""
+    return service.study_plan(session, user)
 
 
 @router.get("/attempts/{attempt_id}", response_model=AttemptOut)

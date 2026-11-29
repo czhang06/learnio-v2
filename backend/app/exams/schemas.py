@@ -41,6 +41,14 @@ class TopicScore(BaseModel):
     wrong: int
 
 
+class CoursePlan(BaseModel):
+    """How a user has done in a course's topics, over every practice exam."""
+
+    course_code: str
+    attempts: int
+    topics: list[TopicScore]  # weakest first; only topics with marked answers
+
+
 class AttemptSummary(BaseModel):
     id: int
     course_code: str
