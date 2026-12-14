@@ -312,3 +312,63 @@ def test_readable_text_is_not_flagged_as_unreadable():
 
     assert not looks_unreadable(" ".join(QUESTIONS * 10))
     assert not looks_unreadable("x = 2y + 3")  # too short to judge
+
+
+def test_an_idle_worker_leaves_the_database_alone(monkeypatch):
+    """No jobs: one look at startup, then nothing until woken, so a serverless
+    database (Neon) can suspend instead of answering a poll every few seconds."""
+    monkeypatch.setattr(settings, "worker_idle_seconds", 3600)
+    looks = 0
+
+    def counting_factory():
+        nonlocal looks
+        looks += 1
+
+        class Empty:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, *exc):
+                return False
+
+        return Empty()
+
+    monkeypatch.setattr(worker, "claim_next", lambda session: None)
+
+    async def main():
+        stop = asyncio.Event()
+        task = asyncio.create_task(worker.run_forever(stop, counting_factory))
+        await asyncio.sleep(0.5)
+        assert looks == 1  # the startup check only
+        worker.notify()  # a job was queued
+        await asyncio.sleep(0.1)
+        assert looks == 2
+        stop.set()
+        await asyncio.wait_for(task, 5)
+
+    asyncio.run(main())
+
+
+def test_an_upload_wakes_a_sleeping_worker(client, make_course, queued, factory, monkeypatch, db_session):
+    make_course()
+    monkeypatch.setattr(settings, "worker_idle_seconds", 3600)  # it would never poll in this test
+
+    async def main():
+        stop = asyncio.Event()
+        task = asyncio.create_task(worker.run_forever(stop, factory))
+        await asyncio.sleep(0.2)  # the startup check finds nothing; the worker sleeps
+        await asyncio.to_thread(upload, client, make_pdf())  # the upload wakes it
+        for _ in range(500):
+            await asyncio.sleep(0.01)
+            with factory() as s:
+                if s.scalar(select(Document.status)) == "published":
+                    break
+        stop.set()
+        await asyncio.wait_for(task, 5)
+
+    asyncio.run(main())
+    assert len(db_session.scalars(select(Question)).all()) == 3
+
+
+def test_notify_without_a_worker_is_harmless():
+    worker.notify()
