@@ -9,6 +9,11 @@ never pick the same job. A job left in `processing` longer than
 On the free Render plan there is no separate worker service, so the loop runs
 inside the API process (started from main.py). Jobs live in Postgres, so a
 restart or an idle spin-down only delays them.
+
+The worker does not poll. Queueing a job (an upload, a retry, a reprocess)
+calls `notify()`, which wakes it; otherwise it checks once at startup and then
+only every `worker_idle_seconds`, so an idle site sends the database no queries
+and a serverless database (Neon) can suspend.
 """
 
 import asyncio
@@ -81,6 +86,28 @@ def process_document(session: Session, doc: Document) -> None:
         session.commit()
 
 
+_loop: asyncio.AbstractEventLoop | None = None
+_wake: asyncio.Event | None = None
+
+
+def notify() -> None:
+    """Wake the worker: a job was just queued. Safe to call from any thread,
+    and a no-op when no worker is running in this process."""
+    loop, wake = _loop, _wake
+    if loop is not None and wake is not None and not loop.is_closed():
+        loop.call_soon_threadsafe(wake.set)
+
+
+async def _sleep(stop: asyncio.Event, wake: asyncio.Event, seconds: float) -> None:
+    """Sleep until stopped, woken or `seconds` pass, whichever comes first."""
+    waiters = [asyncio.ensure_future(stop.wait()), asyncio.ensure_future(wake.wait())]
+    try:
+        await asyncio.wait(waiters, timeout=seconds, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for w in waiters:
+            w.cancel()
+
+
 def run_once(factory: sessionmaker = SessionLocal) -> bool:
     """Process one job if there is one. Returns whether a job was found."""
     with factory() as session:
@@ -92,15 +119,22 @@ def run_once(factory: sessionmaker = SessionLocal) -> bool:
 
 
 async def run_forever(stop: asyncio.Event, factory: sessionmaker = SessionLocal) -> None:
-    """Poll for jobs until `stop` is set. Blocking work runs in a thread."""
-    while not stop.is_set():
-        try:
-            found = await asyncio.to_thread(run_once, factory)
-        except Exception:  # database unreachable, etc.: keep the loop alive
-            log.exception("Ingestion worker iteration failed")
-            found = False
-        if not found:
+    """Process jobs until `stop` is set: everything queued, then sleep until
+    `notify()` (or the idle safety-net check). Blocking work runs in a thread."""
+    global _loop, _wake
+    _loop, _wake = asyncio.get_running_loop(), asyncio.Event()
+    wake = _wake
+    try:
+        while not stop.is_set():
+            # Clear before looking, so a job queued while we look still wakes us.
+            wake.clear()
             try:
-                await asyncio.wait_for(stop.wait(), timeout=settings.worker_poll_seconds)
-            except TimeoutError:
-                pass
+                found = await asyncio.to_thread(run_once, factory)
+            except Exception:  # database unreachable, etc.: keep the loop alive, retry soon
+                log.exception("Ingestion worker iteration failed")
+                await _sleep(stop, wake, settings.worker_poll_seconds)
+                continue
+            if not found:
+                await _sleep(stop, wake, settings.worker_idle_seconds)
+    finally:
+        _loop = _wake = None

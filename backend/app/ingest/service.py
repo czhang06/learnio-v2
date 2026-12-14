@@ -14,6 +14,13 @@ from .storage import get_storage
 log = logging.getLogger(__name__)
 
 
+def _wake_worker() -> None:
+    """A job was queued: wake the background worker instead of waiting for it to poll."""
+    from .worker import notify
+
+    notify()
+
+
 def get_document(session: Session, document_id: int) -> Document:
     doc = session.get(Document, document_id)
     if doc is None:
@@ -54,6 +61,7 @@ def upload_document(
         raise HTTPException(503, f"Could not save the PDF to storage ({exc.__class__.__name__}: {exc})") from exc
     session.add(UsageEvent(kind="upload", client_id=client_id))
     session.commit()
+    _wake_worker()
 
     if settings.ingest_inline:
         from .worker import process_document
@@ -122,6 +130,7 @@ def retry_document(session: Session, doc: Document) -> Document:
     doc.attempts = 0
     doc.locked_at = None
     session.commit()
+    _wake_worker()
     return doc
 
 
@@ -139,6 +148,7 @@ def reprocess_document(session: Session, doc: Document) -> Document:
     doc.attempts = 0
     doc.locked_at = None
     session.commit()
+    _wake_worker()
     if settings.ingest_inline:
         from .worker import process_document
 

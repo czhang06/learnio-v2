@@ -58,7 +58,12 @@ class Settings(BaseSettings):
 
     # Background ingestion. The worker loop runs inside the API process.
     run_worker: bool = True
-    worker_poll_seconds: float = 2.0
+    worker_poll_seconds: float = 2.0  # wait before retrying after an error
+    # When there is no work the worker sleeps until a job is queued in this
+    # process, checking the database only this often as a safety net. Polling
+    # every few seconds kept the database awake around the clock, which used
+    # up the free Neon plan's compute; an idle database now suspends.
+    worker_idle_seconds: float = 6 * 60 * 60
     job_timeout_seconds: int = 600  # a job processing longer than this is claimed again
     max_attempts: int = 3
     # Publish straight after ingestion instead of waiting in needs_review.
