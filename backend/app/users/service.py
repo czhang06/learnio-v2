@@ -4,6 +4,7 @@ import jwt
 from fastapi import HTTPException
 from sqlalchemy import delete, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, selectinload
 
 from ..config import settings
@@ -39,7 +40,13 @@ def user_from_token(session: Session, token: str) -> User:
     if user is None:
         user = User(sub=str(claims["sub"]), role=role, last_seen_at=now, **profile)
         session.add(user)
-        session.commit()
+        try:
+            session.commit()
+        except IntegrityError:
+            # A first sign-in sends several requests at once, and another one
+            # created this user first: use theirs.
+            session.rollback()
+            user = session.scalars(select(User).where(User.sub == str(claims["sub"]))).one()
     elif user.role != role or now - user.last_seen_at > _SEEN_EVERY or any(
         getattr(user, k) != v for k, v in profile.items()
     ):

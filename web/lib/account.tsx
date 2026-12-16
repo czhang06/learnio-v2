@@ -1,9 +1,28 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
-import { SessionProvider, getProviders, signIn, signOut, useSession } from "next-auth/react";
-import { getMe, listSaved, setApiToken, setFollowing, setSaved } from "@/lib/api";
+import {
+  SessionProvider,
+  getProviders,
+  signIn,
+  signOut,
+  useSession,
+} from "next-auth/react";
+import {
+  getMe,
+  listSaved,
+  setApiToken,
+  setFollowing,
+  setSaved,
+} from "@/lib/api";
 import type { Me } from "@/lib/api";
 import { SESSION_REFRESH_SECONDS } from "@/lib/session";
 
@@ -38,11 +57,17 @@ function AccountProvider({ children }: { children: ReactNode }) {
 
   const [me, setMe] = useState<Me | null>(null);
   const [canSignIn, setCanSignIn] = useState(false);
+  const [providerIds, setProviderIds] = useState<string[]>([]);
 
   useEffect(() => {
     let cancelled = false;
     getProviders()
-      .then((p) => !cancelled && setCanSignIn(p !== null && Object.keys(p).length > 0))
+      .then((p) => {
+        if (cancelled) return;
+        const ids = Object.keys(p ?? {});
+        setProviderIds(ids);
+        setCanSignIn(ids.length > 0);
+      })
       .catch(() => !cancelled && setCanSignIn(false));
     return () => {
       cancelled = true;
@@ -98,24 +123,35 @@ function AccountProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<Account>(
     () => ({
-      status: status === "loading" ? "loading" : signedIn ? "signed-in" : "guest",
+      status:
+        status === "loading" ? "loading" : signedIn ? "signed-in" : "guest",
       me,
       following: new Set((me?.courses ?? []).map((c) => c.code)),
       saved,
       canSignIn,
       follow,
       save,
-      signIn: () => void signIn(),
+      // With Google as the only way in, go straight to Google's account
+      // picker; otherwise to our sign-in page, which lists the options.
+      signIn: () =>
+        void (providerIds.length === 1 && providerIds[0] === "google"
+          ? signIn("google", { callbackUrl: window.location.href })
+          : signIn(undefined, { callbackUrl: window.location.href })),
       signOut: () => void signOut(),
     }),
-    [status, signedIn, me, saved, canSignIn, follow, save]
+    [status, signedIn, me, saved, canSignIn, providerIds, follow, save],
   );
-  return <AccountContext.Provider value={value}>{children}</AccountContext.Provider>;
+  return (
+    <AccountContext.Provider value={value}>{children}</AccountContext.Provider>
+  );
 }
 
 export default function Providers({ children }: { children: ReactNode }) {
   return (
-    <SessionProvider refetchInterval={SESSION_REFRESH_SECONDS} refetchOnWindowFocus>
+    <SessionProvider
+      refetchInterval={SESSION_REFRESH_SECONDS}
+      refetchOnWindowFocus
+    >
       <AccountProvider>{children}</AccountProvider>
     </SessionProvider>
   );

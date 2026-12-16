@@ -5,6 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "next-view-transitions";
 import { usePathname } from "next/navigation";
 import QuestionItem from "@/components/QuestionItem";
+import { useCanEdit } from "@/lib/useCanEdit";
 import { useAccount } from "@/lib/account";
 import {
   errorMessage,
@@ -72,6 +73,7 @@ export default function QuestionBank({
   const [animateFrom, setAnimateFrom] = useState<number | null>(null);
 
   const account = useAccount();
+  const { canEdit } = useCanEdit();
   const signedIn = account.status === "signed-in";
 
   const fetchTopic = useCallback(
@@ -310,12 +312,20 @@ export default function QuestionBank({
         {empty && !filtered && (
           <div className="empty">
             <p className="empty-title">No questions yet</p>
-            <p>
-              <Link className="text-button" href={coursePath(course, "upload")}>
-                Upload a past exam
-              </Link>{" "}
-              and its questions will appear here, laid out as they were printed.
-            </p>
+            {canEdit ? (
+              <p>
+                <Link
+                  className="text-button"
+                  href={coursePath(course, "upload")}
+                >
+                  Upload a past exam
+                </Link>{" "}
+                and its questions will appear here, laid out as they were
+                printed.
+              </p>
+            ) : (
+              <p>No past exams have been added to this course yet.</p>
+            )}
           </div>
         )}
         {empty && savedView && (
