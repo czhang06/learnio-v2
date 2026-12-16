@@ -5,7 +5,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { Link } from "next-view-transitions";
 import { usePathname } from "next/navigation";
 import QuestionItem from "@/components/QuestionItem";
-import { errorMessage, imageUrl, listQuestions, listTopics } from "@/lib/api";
+import { useAccount } from "@/lib/account";
+import {
+  errorMessage,
+  imageUrl,
+  listQuestions,
+  listSaved,
+  listTopics,
+} from "@/lib/api";
 import type { Question, QuestionPage } from "@/lib/api";
 import { coursePath } from "@/lib/courses";
 
@@ -19,6 +26,9 @@ interface Props {
   initial: QuestionPage | null;
 }
 
+/** The filter option for the signed-in visitor's saved questions (never a topic name). */
+const SAVED = "\u0000saved";
+
 /** Stagger for questions fading in: each starts a little after the last. */
 const STAGGER_MS = 45;
 const STAGGER_MAX = 6;
@@ -31,11 +41,18 @@ const STAGGER_MAX = 6;
  * until the new ones fade in. The topic stays in the URL (?topic=), so a
  * filtered bank can be refreshed and shared.
  */
-export default function QuestionBank({ course, topics: serverTopics, topic: initialTopic, initial }: Props) {
+export default function QuestionBank({
+  course,
+  topics: serverTopics,
+  topic: initialTopic,
+  initial,
+}: Props) {
   const pathname = usePathname();
   const [topics, setTopics] = useState<string[] | null>(serverTopics);
   // First pages already fetched, by topic ("" for all topics).
-  const cache = useRef(new Map<string, QuestionPage>(initial ? [[initialTopic, initial]] : []));
+  const cache = useRef(
+    new Map<string, QuestionPage>(initial ? [[initialTopic, initial]] : []),
+  );
   const inflight = useRef(new Map<string, Promise<QuestionPage>>());
   // The topic picked in the filter, and the topic whose questions are shown:
   // they differ while a topic that wasn't fetched yet is loading.
@@ -43,7 +60,9 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
   const pickedRef = useRef(initialTopic);
   const [topic, setTopic] = useState(initialTopic);
   const [items, setItems] = useState<Question[]>(initial?.items ?? []);
-  const [cursor, setCursor] = useState<number | null>(initial?.next_cursor ?? null);
+  const [cursor, setCursor] = useState<number | null>(
+    initial?.next_cursor ?? null,
+  );
   const [firstLoad, setFirstLoad] = useState(initial === null);
   const [switching, setSwitching] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -52,13 +71,26 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
   // the first paint); ones swapped or added here fade in, from this index on.
   const [animateFrom, setAnimateFrom] = useState<number | null>(null);
 
+  const account = useAccount();
+  const signedIn = account.status === "signed-in";
+
   const fetchTopic = useCallback(
     (t: string): Promise<QuestionPage> => {
+      // Saved questions change as you save and unsave, so they're never cached.
+      if (t === SAVED)
+        return listSaved(course).then((items) => ({
+          items,
+          next_cursor: null,
+        }));
       const hit = cache.current.get(t);
       if (hit) return Promise.resolve(hit);
       let pending = inflight.current.get(t);
       if (!pending) {
-        pending = listQuestions({ courseCode: course, topic: t || undefined, after: null })
+        pending = listQuestions({
+          courseCode: course,
+          topic: t || undefined,
+          after: null,
+        })
           .then((page) => {
             cache.current.set(t, page);
             return page;
@@ -68,7 +100,7 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
       }
       return pending;
     },
-    [course]
+    [course],
   );
 
   const show = useCallback((t: string, page: QuestionPage) => {
@@ -84,7 +116,10 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
   useEffect(() => {
     if (initial !== null) return;
     fetchTopic(initialTopic)
-      .then((page) => pickedRef.current === initialTopic && show(initialTopic, page))
+      .then(
+        (page) =>
+          pickedRef.current === initialTopic && show(initialTopic, page),
+      )
       .catch((err) => {
         setError(errorMessage(err));
         setFirstLoad(false);
@@ -107,7 +142,9 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
   useEffect(() => {
     if (!topics || firstLoad) return;
     let stopped = false;
-    const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 300));
+    const idle =
+      window.requestIdleCallback ??
+      ((cb: () => void) => window.setTimeout(cb, 300));
     const handle = idle(async () => {
       for (const t of [""].concat(topics)) {
         if (stopped) return;
@@ -122,7 +159,8 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
     });
     return () => {
       stopped = true;
-      if (window.cancelIdleCallback && typeof handle === "number") window.cancelIdleCallback(handle);
+      if (window.cancelIdleCallback && typeof handle === "number")
+        window.cancelIdleCallback(handle);
     };
   }, [topics, firstLoad, fetchTopic]);
 
@@ -132,7 +170,13 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
     setPicked(next);
     setError(null);
     // Keep the URL in step without asking the server for a new page.
-    window.history.replaceState(null, "", pathname + (next ? "?topic=" + encodeURIComponent(next) : ""));
+    const query =
+      next === SAVED
+        ? "?saved=1"
+        : next
+          ? "?topic=" + encodeURIComponent(next)
+          : "";
+    window.history.replaceState(null, "", pathname + query);
     const hit = cache.current.get(next);
     if (hit) {
       show(next, hit);
@@ -154,7 +198,11 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
     setLoadingMore(true);
     setError(null);
     try {
-      const page = await listQuestions({ courseCode: course, topic: t || undefined, after: cursor });
+      const page = await listQuestions({
+        courseCode: course,
+        topic: t || undefined,
+        after: cursor,
+      });
       if (pickedRef.current !== t) return;
       setAnimateFrom(items.length);
       setItems((prev) => prev.concat(page.items));
@@ -166,26 +214,59 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
     }
   }
 
-  const options = [""].concat(topics ?? []);
+  const options = [""].concat(topics ?? [], signedIn ? [SAVED] : []);
+
+  // Opened with ?saved=1 (a refresh or a link): show the saved questions once signed in.
+  useEffect(() => {
+    if (
+      signedIn &&
+      new URLSearchParams(window.location.search).get("saved") === "1"
+    )
+      void choose(SAVED);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [signedIn]);
   function onTopicKey(e: KeyboardEvent<HTMLDivElement>) {
-    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
+    const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[
+      e.key
+    ];
     if (!step && e.key !== "Home" && e.key !== "End") return;
     e.preventDefault();
     const i = options.indexOf(picked);
-    const next = e.key === "Home" ? 0 : e.key === "End" ? options.length - 1 : (i + (step ?? 0) + options.length) % options.length;
+    const next =
+      e.key === "Home"
+        ? 0
+        : e.key === "End"
+          ? options.length - 1
+          : (i + (step ?? 0) + options.length) % options.length;
     void choose(options[next]);
     const group = e.currentTarget;
-    requestAnimationFrame(() => (group.querySelectorAll("button")[next] as HTMLButtonElement | undefined)?.focus());
+    requestAnimationFrame(() =>
+      (
+        group.querySelectorAll("button")[next] as HTMLButtonElement | undefined
+      )?.focus(),
+    );
   }
-  const warm = (t: string) => void fetchTopic(t).catch(() => undefined);
+  const warm = (t: string) => {
+    if (t !== SAVED) void fetchTopic(t).catch(() => undefined);
+  };
 
-  const filtered = topic !== "";
-  const empty = !firstLoad && !switching && items.length === 0 && !error;
+  const savedView = topic === SAVED;
+  // In the saved view, a question unsaved here leaves the list at once.
+  const shown = savedView
+    ? items.filter((q) => account.saved.has(q.id))
+    : items;
+  const filtered = topic !== "" && !savedView;
+  const empty = !firstLoad && !switching && shown.length === 0 && !error;
   const topicsReady = topics !== null;
 
   return (
-    <section aria-label="Questions" className={!topicsReady || options.length > 1 ? "bank" : undefined}>
-      {!topicsReady && <div className="filters filters-loading" aria-hidden="true" />}
+    <section
+      aria-label="Questions"
+      className={!topicsReady || options.length > 1 ? "bank" : undefined}
+    >
+      {!topicsReady && (
+        <div className="filters filters-loading" aria-hidden="true" />
+      )}
       {topicsReady && options.length > 1 && (
         <section className="filters" aria-label="Filter questions">
           <div>
@@ -193,7 +274,12 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
               Topic
             </p>
             {/* One tab stop for the whole group; arrow keys move between topics. */}
-            <div className="options" role="radiogroup" aria-labelledby="qb-topic" onKeyDown={onTopicKey}>
+            <div
+              className="options"
+              role="radiogroup"
+              aria-labelledby="qb-topic"
+              onKeyDown={onTopicKey}
+            >
               {options.map((t) => (
                 <button
                   key={t}
@@ -206,7 +292,7 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
                   onPointerEnter={() => warm(t)}
                   onFocus={() => warm(t)}
                 >
-                  {t || "All topics"}
+                  {t === SAVED ? "Saved" : t || "All topics"}
                 </button>
               ))}
             </div>
@@ -232,11 +318,23 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
             </p>
           </div>
         )}
+        {empty && savedView && (
+          <div className="empty">
+            <p className="empty-title">Nothing saved in this course yet</p>
+            <p>
+              Use Save for later on any question and it will wait for you here.
+            </p>
+          </div>
+        )}
         {empty && filtered && (
           <div className="empty">
             <p className="empty-title">No questions on this topic yet</p>
             <p>
-              <button type="button" className="text-button" onClick={() => void choose("")}>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => void choose("")}
+              >
                 Show all topics
               </button>
             </p>
@@ -244,7 +342,9 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
         )}
 
         <h2 id="question-list" className="sr-note" tabIndex={-1}>
-          Questions{filtered ? " on " + topic : ""}
+          {savedView
+            ? "Saved questions"
+            : "Questions" + (filtered ? " on " + topic : "")}
         </h2>
         {firstLoad ? (
           // Nothing to show yet: placeholder cards stand in for the list, so
@@ -255,19 +355,32 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
             ))}
           </div>
         ) : (
-          items.length > 0 && (
+          shown.length > 0 && (
             // While another topic loads, the current questions stay, faded.
-            <div className={"sheet" + (switching ? " is-stale" : "")} aria-busy={switching}>
-              {switching && <div className="sheet-progress" aria-hidden="true" />}
+            <div
+              className={"sheet" + (switching ? " is-stale" : "")}
+              aria-busy={switching}
+            >
+              {switching && (
+                <div className="sheet-progress" aria-hidden="true" />
+              )}
               {/* Keyed by topic, so a new topic's list fades in from the top. */}
               <ol key={topic} className="questions">
-                {items.map((q, i) => {
+                {shown.map((q, i) => {
                   const fade = animateFrom !== null && i >= animateFrom;
                   const style = fade
-                    ? ({ animationDelay: Math.min(i - animateFrom, STAGGER_MAX) * STAGGER_MS + "ms" } as CSSProperties)
+                    ? ({
+                        animationDelay:
+                          Math.min(i - animateFrom, STAGGER_MAX) * STAGGER_MS +
+                          "ms",
+                      } as CSSProperties)
                     : undefined;
                   return (
-                    <li key={q.id} className={fade ? "q-enter" : undefined} style={style}>
+                    <li
+                      key={q.id}
+                      className={fade ? "q-enter" : undefined}
+                      style={style}
+                    >
                       <QuestionItem question={q} number={i + 1} />
                     </li>
                   );
@@ -278,10 +391,16 @@ export default function QuestionBank({ course, topics: serverTopics, topic: init
         )}
 
         <div className="below-sheet" aria-live="polite">
-          {(firstLoad || switching) && <p className="sr-note">Loading questions…</p>}
+          {(firstLoad || switching) && (
+            <p className="sr-note">Loading questions…</p>
+          )}
           {loadingMore && <p className="muted">Loading more questions…</p>}
           {!firstLoad && !switching && !loadingMore && cursor !== null && (
-            <button type="button" className="btn-quiet" onClick={() => void showMore()}>
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={() => void showMore()}
+            >
               Show more questions
             </button>
           )}

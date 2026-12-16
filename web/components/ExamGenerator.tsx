@@ -7,7 +7,15 @@ import QuestionItem from "@/components/QuestionItem";
 import { useAccount } from "@/lib/account";
 import { getClientId } from "@/lib/clientId";
 import { useExamState } from "@/lib/courseState";
-import { errorMessage, generateExam, getAttempt, listAttempts, markAnswer, retryAttempt, submitAttempt } from "@/lib/api";
+import {
+  errorMessage,
+  generateExam,
+  getAttempt,
+  listAttempts,
+  markAnswer,
+  retryAttempt,
+  submitAttempt,
+} from "@/lib/api";
 import type { Attempt, AttemptSummary, Exam, Result } from "@/lib/api";
 import { formatMarks, parseQuestion } from "@/lib/questionFormat";
 import type { Marks } from "@/lib/questionFormat";
@@ -28,7 +36,10 @@ function totalMarks(exam: Exam): Marks | null {
   for (const q of exam.questions) {
     const marks = parseQuestion(q.text).marks;
     if (!marks || (total && total.unit !== marks.unit)) return null;
-    total = { value: (total ? total.value : 0) + marks.value, unit: marks.unit };
+    total = {
+      value: (total ? total.value : 0) + marks.value,
+      unit: marks.unit,
+    };
   }
   return total;
 }
@@ -52,11 +63,16 @@ export default function ExamGenerator({ course, topics }: Props) {
   const signedIn = account.status === "signed-in";
   const [state, setState] = useExamState();
   // An exam from another course (the layout changed course) is not shown.
-  const current = state.exam?.course_code === course ? state : { exam: null, marks: {}, results: null };
+  const current =
+    state.exam?.course_code === course
+      ? state
+      : { exam: null, marks: {}, results: null };
   const { exam, marks, results } = current;
-  const setMarks = (update: (m: Record<number, Result | null>) => Record<number, Result | null>) =>
-    setState((s) => ({ ...s, marks: update(s.marks) }));
-  const setResults = (r: Attempt | null) => setState((s) => ({ ...s, results: r }));
+  const setMarks = (
+    update: (m: Record<number, Result | null>) => Record<number, Result | null>,
+  ) => setState((s) => ({ ...s, marks: update(s.marks) }));
+  const setResults = (r: Attempt | null) =>
+    setState((s) => ({ ...s, results: r }));
   const [history, setHistory] = useState<AttemptSummary[]>([]);
   const [historyKey, setHistoryKey] = useState(0);
   // After Retry or reopening an attempt, move focus to the new sheet's title
@@ -75,7 +91,8 @@ export default function ExamGenerator({ course, topics }: Props) {
 
   // Opened with ?attempt=42 (a refresh, a link, the back button): load it.
   useEffect(() => {
-    if (attemptParam && signedIn && exam?.attempt_id !== attemptParam) void reopen(attemptParam, false);
+    if (attemptParam && signedIn && exam?.attempt_id !== attemptParam)
+      void reopen(attemptParam, false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [attemptParam, signedIn]);
 
@@ -93,7 +110,11 @@ export default function ExamGenerator({ course, topics }: Props) {
     };
   }, [signedIn, course, historyKey]);
 
-  function show(next: Exam, nextMarks: Record<number, Result | null> = {}, done: Attempt | null = null) {
+  function show(
+    next: Exam,
+    nextMarks: Record<number, Result | null> = {},
+    done: Attempt | null = null,
+  ) {
     setState({ exam: next, marks: nextMarks, results: done });
     const query = next.attempt_id ? "?attempt=" + next.attempt_id : "";
     router.replace(pathname + query, { scroll: false });
@@ -146,9 +167,13 @@ export default function ExamGenerator({ course, topics }: Props) {
       const restored: Record<number, Result | null> = {};
       for (const q of attempt.questions) restored[q.id] = q.result;
       show(
-        { course_code: attempt.course_code, questions: attempt.questions, attempt_id: attempt.id },
+        {
+          course_code: attempt.course_code,
+          questions: attempt.questions,
+          attempt_id: attempt.id,
+        },
         restored,
-        attempt.submitted_at ? attempt : null
+        attempt.submitted_at ? attempt : null,
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -158,7 +183,9 @@ export default function ExamGenerator({ course, topics }: Props) {
   const total = useMemo(() => (exam ? totalMarks(exam) : null), [exam]);
 
   function toggle(t: string) {
-    setPicked((prev) => (prev.indexOf(t) >= 0 ? prev.filter((x) => x !== t) : prev.concat(t)));
+    setPicked((prev) =>
+      prev.indexOf(t) >= 0 ? prev.filter((x) => x !== t) : prev.concat(t),
+    );
   }
 
   async function submit(e: FormEvent<HTMLFormElement>) {
@@ -173,7 +200,7 @@ export default function ExamGenerator({ course, topics }: Props) {
           topics: picked,
           num_questions: clamp(Number(num), 1, 100),
         },
-        clientId
+        clientId,
       );
       show(result);
       if (result.attempt_id) setHistoryKey((k) => k + 1);
@@ -192,7 +219,10 @@ export default function ExamGenerator({ course, topics }: Props) {
         {topics.length > 0 && (
           <fieldset>
             <legend className="label">
-              Topics <span className="hint">leave all unpicked to draw from every topic</span>
+              Topics{" "}
+              <span className="hint">
+                leave all unpicked to draw from every topic
+              </span>
             </legend>
             <div className="choices">
               {topics.map((t) => (
@@ -227,10 +257,15 @@ export default function ExamGenerator({ course, topics }: Props) {
 
         {account.status === "guest" && account.canSignIn && (
           <p className="hint guest-hint">
-            <button type="button" className="text-button" onClick={account.signIn}>
+            <button
+              type="button"
+              className="text-button"
+              onClick={account.signIn}
+            >
               Sign in
             </button>{" "}
-            to mark your answers, see your results by topic, and get exams that lean toward what you find hard.
+            to mark your answers, see your results by topic, and get exams that
+            lean toward what you find hard.
           </p>
         )}
         {error && (
@@ -240,10 +275,18 @@ export default function ExamGenerator({ course, topics }: Props) {
         )}
         <div className="form-actions">
           <button type="submit" className="btn" disabled={busy || !course}>
-            {busy ? "Generating…" : exam ? "Generate another exam" : "Generate exam"}
+            {busy
+              ? "Generating…"
+              : exam
+                ? "Generate another exam"
+                : "Generate exam"}
           </button>
           {exam && exam.questions.length > 0 && (
-            <button type="button" className="btn-quiet" onClick={() => window.print()}>
+            <button
+              type="button"
+              className="btn-quiet"
+              onClick={() => window.print()}
+            >
               Print or save as PDF
             </button>
           )}
@@ -254,7 +297,10 @@ export default function ExamGenerator({ course, topics }: Props) {
         {exam && exam.questions.length === 0 && (
           <div className="empty">
             <p className="empty-title">No questions match these settings</p>
-            <p>Pick more topics, or none to draw from every topic, then generate again.</p>
+            <p>
+              Pick more topics, or none to draw from every topic, then generate
+              again.
+            </p>
           </div>
         )}
         {exam && exam.questions.length > 0 && topics.length > 0 && (
@@ -273,7 +319,8 @@ export default function ExamGenerator({ course, topics }: Props) {
                   Practice exam
                 </h2>
                 <p className="sheet-facts">
-                  {exam.questions.length} question{exam.questions.length === 1 ? "" : "s"}
+                  {exam.questions.length} question
+                  {exam.questions.length === 1 ? "" : "s"}
                   {total ? ", " + formatMarks(total) + " in total" : ""}
                 </p>
               </div>
@@ -289,23 +336,37 @@ export default function ExamGenerator({ course, topics }: Props) {
             </header>
             <ol className="questions">
               {exam.questions.map((q, i) => (
-                <li key={q.id} className="q-enter" style={{ animationDelay: 120 + Math.min(i, 6) * 45 + "ms" }}>
+                <li
+                  key={q.id}
+                  className="q-enter"
+                  style={{ animationDelay: 120 + Math.min(i, 6) * 45 + "ms" }}
+                >
                   <QuestionItem
                     question={q}
                     number={i + 1}
                     result={marks[q.id] ?? null}
-                    onMark={exam.attempt_id && !results ? (r) => mark(q.id, r) : undefined}
+                    onMark={
+                      exam.attempt_id && !results
+                        ? (r) => mark(q.id, r)
+                        : undefined
+                    }
                   />
                 </li>
               ))}
             </ol>
             {exam.attempt_id && !results && (
               <div className="form-actions sheet-foot no-print">
-                <button type="button" className="btn" disabled={busy} onClick={finish}>
-                  Finish and see results
+                <button
+                  type="button"
+                  className="btn"
+                  disabled={busy}
+                  onClick={finish}
+                >
+                  Hand it in
                 </button>
                 <span className="hint">
-                  {Object.values(marks).filter((m) => m).length} of {exam.questions.length} marked
+                  {Object.values(marks).filter((m) => m).length} of{" "}
+                  {exam.questions.length} marked
                 </span>
               </div>
             )}
@@ -320,8 +381,15 @@ export default function ExamGenerator({ course, topics }: Props) {
           <ul className="history-list">
             {history.map((a) => (
               <li key={a.id}>
-                <button type="button" className="text-button" onClick={() => reopen(a.id)}>
-                  {new Date(a.created_at).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" })}
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={() => reopen(a.id)}
+                >
+                  {new Date(a.created_at).toLocaleString(undefined, {
+                    dateStyle: "medium",
+                    timeStyle: "short",
+                  })}
                 </button>
                 <span className="hint">
                   {a.tally.right} right, {a.tally.wrong} wrong
@@ -341,8 +409,16 @@ type TopicState = "open" | "right" | "wrong" | "skipped";
 
 /** How a topic went in this exam: missed beats skipped beats got it, so a
  * topic with any missed question shows as missed. */
-function topicStates(exam: Exam, marks: Record<number, Result | null>): Map<string, TopicState> {
-  const rank: Record<TopicState, number> = { open: 0, right: 1, skipped: 2, wrong: 3 };
+function topicStates(
+  exam: Exam,
+  marks: Record<number, Result | null>,
+): Map<string, TopicState> {
+  const rank: Record<TopicState, number> = {
+    open: 0,
+    right: 1,
+    skipped: 2,
+    wrong: 3,
+  };
   const states = new Map<string, TopicState>();
   for (const q of exam.questions) {
     const mark = marks[q.id];
@@ -350,22 +426,43 @@ function topicStates(exam: Exam, marks: Record<number, Result | null>): Map<stri
     for (const t of q.topics) {
       const before = states.get(t);
       // An unmarked question keeps the topic open until every one is marked.
-      if (!before || (before !== "open" && (state === "open" || rank[state] > rank[before]))) states.set(t, state);
+      if (
+        !before ||
+        (before !== "open" && (state === "open" || rank[state] > rank[before]))
+      )
+        states.set(t, state);
     }
   }
   return states;
 }
 
-function Syllabus({ course, topics, exam, marks }: { course: string; topics: string[]; exam: Exam; marks: Record<number, Result | null> }) {
+function Syllabus({
+  course,
+  topics,
+  exam,
+  marks,
+}: {
+  course: string;
+  topics: string[];
+  exam: Exam;
+  marks: Record<number, Result | null>;
+}) {
   const states = topicStates(exam, marks);
-  const label: Record<TopicState, string> = { open: "in this exam", right: "got it", wrong: "missed", skipped: "skipped" };
+  const label: Record<TopicState, string> = {
+    open: "in this exam",
+    right: "got it",
+    wrong: "missed",
+    skipped: "skipped",
+  };
   return (
     <section className="syllabus no-print" aria-labelledby="syllabus-title">
       <div className="syllabus-head">
         <h2 id="syllabus-title" className="syllabus-title">
           {course} syllabus
         </h2>
-        <p className="hint">Blue: got it. Amber: missed, so it comes back more often.</p>
+        <p className="hint">
+          Black: got it. Salmon: missed, so it comes back more often.
+        </p>
       </div>
       <ul className="syllabus-topics">
         {topics.map((t) => {
@@ -382,7 +479,15 @@ function Syllabus({ course, topics, exam, marks }: { course: string; topics: str
   );
 }
 
-function Results({ attempt, busy, onRetry }: { attempt: Attempt; busy: boolean; onRetry: () => void }) {
+function Results({
+  attempt,
+  busy,
+  onRetry,
+}: {
+  attempt: Attempt;
+  busy: boolean;
+  onRetry: () => void;
+}) {
   const { right, wrong, skipped, unmarked } = attempt.tally;
   // Finish removes the button that had focus; put focus on the results instead.
   const heading = useRef<HTMLHeadingElement>(null);
@@ -402,31 +507,40 @@ function Results({ attempt, busy, onRetry }: { attempt: Attempt; busy: boolean; 
       </p>
       {attempt.by_topic.length > 0 && (
         <>
-        <h3 className="label" id="by-topic">By topic, weakest first</h3>
-        <table className="results-table" aria-labelledby="by-topic">
-          <thead>
-            <tr>
-              <th scope="col">Topic</th>
-              <th scope="col">Right</th>
-              <th scope="col">Wrong</th>
-            </tr>
-          </thead>
-          <tbody>
-            {attempt.by_topic.map((t) => (
-              <tr key={t.topic}>
-                <th scope="row">{t.topic}</th>
-                <td>{t.right}</td>
-                <td>{t.wrong}</td>
+          <h3 className="label" id="by-topic">
+            By topic, weakest first
+          </h3>
+          <table className="results-table" aria-labelledby="by-topic">
+            <thead>
+              <tr>
+                <th scope="col">Topic</th>
+                <th scope="col">Right</th>
+                <th scope="col">Wrong</th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody>
+              {attempt.by_topic.map((t) => (
+                <tr key={t.topic}>
+                  <th scope="row">{t.topic}</th>
+                  <td>{t.right}</td>
+                  <td>{t.wrong}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </>
       )}
-      <p className="hint">Your next exams in this course lean toward the topics you got wrong.</p>
+      <p className="hint">
+        Your next exams in this course lean toward the topics you got wrong.
+      </p>
       {wrong + skipped > 0 && (
         <div className="form-actions">
-          <button type="button" className="btn" disabled={busy} onClick={onRetry}>
+          <button
+            type="button"
+            className="btn"
+            disabled={busy}
+            onClick={onRetry}
+          >
             Retry the {wrong + skipped} you got wrong or skipped
           </button>
         </div>
