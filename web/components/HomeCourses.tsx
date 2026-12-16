@@ -50,9 +50,21 @@ function useStudyPlans(signedIn: boolean): Map<string, Plan> {
     let cancelled = false;
     (async () => {
       try {
-        const practised = (await getStudyPlan()).filter((p) => p.topics.length > 0);
-        const syllabi = await Promise.all(practised.map((p) => listTopics(p.course_code).catch(() => [])));
-        if (!cancelled) setPlans(new Map(practised.map((p, i) => [p.course_code, { plan: p, syllabus: syllabi[i] }])));
+        const practised = (await getStudyPlan()).filter(
+          (p) => p.topics.length > 0,
+        );
+        const syllabi = await Promise.all(
+          practised.map((p) => listTopics(p.course_code).catch(() => [])),
+        );
+        if (!cancelled)
+          setPlans(
+            new Map(
+              practised.map((p, i) => [
+                p.course_code,
+                { plan: p, syllabus: syllabi[i] },
+              ]),
+            ),
+          );
       } catch {
         // No plan to show; the cards work without it.
       }
@@ -70,7 +82,11 @@ function topicState(s: TopicScore): TopicState {
   return s.wrong > s.right ? "wrong" : s.right > s.wrong ? "right" : "mixed";
 }
 
-const SPOKEN: Record<TopicState, string> = { right: "mostly right", wrong: "mostly missed", mixed: "half right" };
+const SPOKEN: Record<TopicState, string> = {
+  right: "mostly right",
+  wrong: "mostly missed",
+  mixed: "half right",
+};
 
 /** The course's syllabus, each practised topic coloured by how it has gone. */
 function StudyStrip({ plan, syllabus }: Plan) {
@@ -79,31 +95,53 @@ function StudyStrip({ plan, syllabus }: Plan) {
   const weakest = plan.topics.find((t) => t.wrong > 0);
   return (
     <div className="study-plan">
-      <ul className="syllabus-topics" aria-label="Your results by topic">
+      <ul className="plan-ovals" aria-label="Your results by topic">
         {names.map((name) => {
           const score = scores.get(name);
           const state = score && topicState(score);
           return (
-            <li key={name} className="syllabus-topic" data-state={state}>
-              {name}
-              {score && (
-                <span className="sr-note">
-                  , {SPOKEN[state!]}: {score.right} right, {score.wrong} missed
-                </span>
-              )}
+            // One oval per topic, filled in the way the exams went: graphite
+            // mostly right, salmon mostly missed, half-filled for even, empty
+            // for not practised. The name shows on hover and is read aloud.
+            <li
+              key={name}
+              className="plan-oval"
+              data-state={state}
+              title={name}
+            >
+              <span className="sr-note">
+                {name}
+                {score
+                  ? ", " +
+                    SPOKEN[state!] +
+                    ": " +
+                    score.right +
+                    " right, " +
+                    score.wrong +
+                    " missed"
+                  : ", not practised"}
+              </span>
             </li>
           );
         })}
       </ul>
       <p className="study-plan-note">
         From {plan.attempts} practice exam{plan.attempts === 1 ? "" : "s"}.
-        {weakest ? " Your next one leans toward " + weakest.topic + "." : " No misses so far."}
+        {weakest
+          ? " Your next one leans toward " + weakest.topic + "."
+          : " No misses so far."}
       </p>
     </div>
   );
 }
 
-function CourseList({ courses, plans }: { courses: Course[]; plans: Map<string, Plan> }) {
+function CourseList({
+  courses,
+  plans,
+}: {
+  courses: Course[];
+  plans: Map<string, Plan>;
+}) {
   return (
     <ul className="course-cards">
       {courses.map((c) => (
@@ -112,7 +150,11 @@ function CourseList({ courses, plans }: { courses: Course[]; plans: Map<string, 
             <h3 id={"course-" + c.id} className="course-card-code">
               {/* prefetch: the whole course page, questions included, loads in
                   the background, so opening a course is instant. */}
-              <Link href={coursePath(c.code)} prefetch style={{ viewTransitionName: courseTitleTransition(c.code) }}>
+              <Link
+                href={coursePath(c.code)}
+                prefetch
+                style={{ viewTransitionName: courseTitleTransition(c.code) }}
+              >
                 {c.code}
               </Link>
             </h3>

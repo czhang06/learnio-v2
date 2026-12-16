@@ -3,71 +3,77 @@
 @tailwind utilities;
 
 /*
- * A white exam sheet on a grey desk. One ink, and three marks that differ in
- * lightness as well as hue: blue for got it, amber for missed, slate for
- * skipped. Blue also means "selected" or "the main action here".
+ * An answer sheet. White paper on a warm desk, printed in one salmon ink,
+ * marked in graphite. A question is marked by filling an oval: graphite for
+ * got it, deep salmon for missed, grey for skipped. The three also differ in
+ * lightness and always carry a label. Deep salmon is also "the main action".
  */
 :root {
-  --canvas: #e4e7eb; /* the desk */
+  --canvas: #f1efe9; /* the desk */
   --surface: #ffffff; /* the sheet */
-  --ink: #23262b;
-  --muted: #555b65;
-  --line: #e3e6ea;
-  --line-strong: #c9ced6;
-  --well: #f3f4f6; /* the marking margin, code blocks, segmented-control track */
-  --accent: #2457ff;
+  --ink: #2a2522; /* graphite */
+  --muted: #6d625b;
+  --print: #dc6250; /* the sheet's printed rules, ovals and large headings (3.6:1 on paper) */
+  --print-text: #b9432e; /* small printed text and links (5.4:1) */
+  --line: #f3d3cc; /* a light printed rule */
+  --line-strong: #e7a79a;
+  --well: #fbf3f1;
+  --accent: #b9432e;
   --accent-ink: #ffffff;
-  --accent-wash: #e8eeff;
-  --accent-text: #1a44d6;
-  --right: #2457ff;
+  --accent-wash: #fbe9e5;
+  --accent-text: #b9432e;
+  --right: #2a2522;
   --right-ink: #ffffff;
-  --right-wash: #e8eeff;
-  --right-text: #1a44d6;
-  --wrong: #e39b2d;
-  --wrong-ink: #1b1e28;
-  --wrong-wash: #fcf0dc;
-  --wrong-text: #8a5200;
-  --skip: #5e6576;
+  --right-wash: #efedea;
+  --right-text: #2a2522;
+  --wrong: #b9432e;
+  --wrong-ink: #ffffff;
+  --wrong-wash: #fbe9e5;
+  --wrong-text: #a83a27;
+  --skip: #6d625b;
   --skip-ink: #ffffff;
-  --skip-wash: #eceef1;
-  --skip-text: #474d5a;
-  --danger: #b4261a;
-  --danger-wash: #fdeeec;
-  --ok: #11704f;
-  --ok-wash: #e6f4ee;
-  --raise: 0 1px 0 #cfd4da, 0 24px 48px -28px rgb(30 40 55 / 0.45);
+  --skip-wash: #f3f1ef;
+  --skip-text: #625852;
+  --danger: #a83a27;
+  --danger-wash: #fbe9e5;
+  --ok: #2a2522;
+  --ok-wash: #efedea;
+  --raise: 0 2px 0 #ddd6cc, 0 30px 60px -40px rgb(60 40 20 / 0.45);
   --ease-out: cubic-bezier(0.2, 0.7, 0.3, 1);
 }
 
+/* Dark: a carbon copy. Warm near-black paper, the print in light salmon. */
 @media (prefers-color-scheme: dark) {
   :root {
-    --canvas: #121418;
-    --surface: #1b1e24;
-    --ink: #eceef2;
-    --muted: #a0a6b1;
-    --line: #2a2e36;
-    --line-strong: #3b404a;
-    --well: #22262d;
-    --accent: #7d9bff;
-    --accent-ink: #0b1430;
-    --accent-wash: #1d2645;
-    --accent-text: #a9bcff;
-    --right: #7d9bff;
-    --right-ink: #0b1430;
-    --right-wash: #1d2645;
-    --right-text: #a9bcff;
-    --wrong: #f0b25a;
-    --wrong-ink: #1b1e28;
-    --wrong-wash: #3a2a12;
-    --wrong-text: #f3c27a;
-    --skip: #8a91a0;
-    --skip-ink: #121418;
-    --skip-wash: #262a31;
-    --skip-text: #c3c8d1;
-    --danger: #ff8f84;
-    --danger-wash: #3a1c19;
-    --ok: #63d4a7;
-    --ok-wash: #11302a;
+    --canvas: #141211;
+    --surface: #1f1c1a;
+    --ink: #efe8e2;
+    --muted: #b0a69f;
+    --print: #ef7d69;
+    --print-text: #f29a89;
+    --line: #3a2f2b;
+    --line-strong: #6a463d;
+    --well: #26211f;
+    --accent: #f08a77;
+    --accent-ink: #1f1c1a;
+    --accent-wash: #3a2622;
+    --accent-text: #f29a89;
+    --right: #efe8e2;
+    --right-ink: #1f1c1a;
+    --right-wash: #2e2a27;
+    --right-text: #efe8e2;
+    --wrong: #f08a77;
+    --wrong-ink: #1f1c1a;
+    --wrong-wash: #3a2622;
+    --wrong-text: #f29a89;
+    --skip: #a39992;
+    --skip-ink: #1f1c1a;
+    --skip-wash: #2a2624;
+    --skip-text: #c8bfb8;
+    --danger: #f29a89;
+    --danger-wash: #3a2622;
+    --ok: #efe8e2;
+    --ok-wash: #2e2a27;
     --raise: 0 0 0 1px var(--line-strong);
   }
 }
@@ -80,10 +86,15 @@ body {
   min-height: 100vh;
   background: var(--canvas);
   color: var(--ink);
-  font-family: var(--font-ui), system-ui, sans-serif;
+  font-family: var(--font-ui), Arial, sans-serif;
   font-size: 15px;
   line-height: 1.55;
   -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--accent-wash);
+  color: var(--ink);
 }
 
 :focus-visible {
@@ -568,7 +579,8 @@ body {
 
   .q-text {
     max-width: 46rem;
-    font-family: var(--font-ui), "Segoe UI Symbol", "Cambria Math", system-ui, sans-serif;
+    font-family:
+      var(--font-ui), "Segoe UI Symbol", "Cambria Math", system-ui, sans-serif;
     font-size: 1rem;
     line-height: 1.65;
   }
@@ -586,7 +598,8 @@ body {
     padding: 0.875rem 1rem;
     border-radius: 6px;
     background: var(--well);
-    font-family: var(--font-code), ui-monospace, "Cascadia Mono", Consolas, monospace;
+    font-family:
+      var(--font-code), ui-monospace, "Cascadia Mono", Consolas, monospace;
     font-size: 0.8125rem;
     line-height: 1.6;
     white-space: pre;
@@ -638,7 +651,6 @@ body {
     color: var(--ink);
   }
 
-
   .below-sheet {
     display: flex;
     align-items: center;
@@ -677,7 +689,7 @@ body {
     gap: 1.5rem 2.5rem;
     padding: 2rem clamp(1rem, 4vw, 3rem);
   }
-  /* The marking margin. Marking tints it: blue got it, amber missed, slate
+  /* The marking margin. Marking tints it: graphite got it, salmon missed, grey
      skipped; the label and the pressed button say the same in words. */
   .question-margin {
     flex: 1 1 11rem;
@@ -762,7 +774,11 @@ body {
     font-size: 0.9375rem;
     font-weight: 500;
     text-align: left;
-    transition: background-color 0.28s ease, border-color 0.28s ease, color 0.28s ease, transform 0.12s ease;
+    transition:
+      background-color 0.28s ease,
+      border-color 0.28s ease,
+      color 0.28s ease,
+      transform 0.12s ease;
   }
   .mark:hover {
     border-color: var(--ink);
@@ -832,7 +848,10 @@ body {
     color: var(--muted);
     font-size: 0.8125rem;
     font-weight: 500;
-    transition: background-color 0.4s ease, border-color 0.4s ease, color 0.4s ease;
+    transition:
+      background-color 0.4s ease,
+      border-color 0.4s ease,
+      color 0.4s ease;
   }
   .syllabus-topic[data-state="open"] {
     border-color: var(--ink);
@@ -1134,7 +1153,6 @@ body {
     font-size: 0.875rem;
   }
 
-
   .filters-loading {
     height: 24rem;
     border-radius: 0.5rem;
@@ -1146,7 +1164,12 @@ body {
     height: 20rem;
     margin: 1.75rem clamp(1rem, 4vw, 3rem);
     border-radius: 0.5rem;
-    background: linear-gradient(90deg, var(--well) 0%, var(--line) 50%, var(--well) 100%);
+    background: linear-gradient(
+      90deg,
+      var(--well) 0%,
+      var(--line) 50%,
+      var(--well) 100%
+    );
     background-size: 200% 100%;
     animation: shimmer 1.4s ease-in-out infinite;
   }
@@ -1296,7 +1319,11 @@ body {
   /* Fade the right edge so a long course list reads as scrollable. */
   .course-list {
     padding-right: 1.5rem;
-    mask-image: linear-gradient(to right, #000 calc(100% - 1.5rem), transparent);
+    mask-image: linear-gradient(
+      to right,
+      #000 calc(100% - 1.5rem),
+      transparent
+    );
   }
   .wide-only {
     display: none;
@@ -1465,29 +1492,50 @@ body {
 /* One name per mark, so switching straight from one mark to another plays
    the pop again (an animation restarts only when its name changes). */
 @keyframes pop-right {
-  35% { transform: scale(1.03); }
+  35% {
+    transform: scale(1.03);
+  }
 }
 @keyframes pop-wrong {
-  35% { transform: scale(1.03); }
+  35% {
+    transform: scale(1.03);
+  }
 }
 @keyframes pop-skipped {
-  35% { transform: scale(1.03); }
+  35% {
+    transform: scale(1.03);
+  }
 }
 @keyframes bump {
-  35% { transform: scale(1.05); }
+  35% {
+    transform: scale(1.05);
+  }
 }
 @keyframes q-in {
-  from { opacity: 0; transform: translateY(10px); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
 }
 @keyframes sheet-in {
-  from { opacity: 0; transform: translateY(14px); }
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
 }
 @keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
+  from {
+    background-position: 100% 0;
+  }
+  to {
+    background-position: -100% 0;
+  }
 }
 @keyframes status-in {
-  from { opacity: 0; transform: translateY(4px); }
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
 }
 
 /* Page changes: a quick cross-fade, and a course's code glides from its card
@@ -1513,5 +1561,559 @@ body {
   ::view-transition-old(*),
   ::view-transition-new(*) {
     animation: none !important;
+  }
+}
+
+/* ==========================================================================
+   Answer sheet
+   The look of the whole site: an answer sheet printed in one salmon ink and
+   marked in graphite. Every sheet carries the timing marks down its left
+   edge; marks are ovals you fill in; headings are the form's condensed
+   capitals. These rules sit after everything above on purpose and win.
+   ========================================================================== */
+
+/* A printed form has square corners. Only the ovals and avatars are round. */
+*,
+*::before,
+*::after {
+  border-radius: 0;
+}
+.avatar,
+.avatar-initial {
+  border-radius: 50%;
+}
+
+/* Type: Archivo's width axis. Condensed capitals for headings, wide tracked
+   capitals for printed labels and controls. */
+.home-title,
+.course-code,
+.sheet-title,
+.guide-title,
+.wake-panel-title,
+.question-number,
+.course-card-code,
+.sheet-score-value {
+  font-stretch: 62%;
+  font-weight: 800;
+  letter-spacing: 0;
+  text-transform: uppercase;
+}
+.label,
+.filter-name,
+.syllabus-title,
+.home-section h2,
+.btn,
+.btn-quiet,
+.tab {
+  font-stretch: 112%;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+/* ---------- the sheet: paper, timing marks, printed rules ---------- */
+
+.sheet {
+  position: relative;
+  padding-left: 34px;
+  border-radius: 0;
+  background: var(--surface);
+  box-shadow: var(--raise);
+}
+/* The timing marks a scanner reads, down the left edge of every sheet. */
+.sheet::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 34px;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    var(--ink) 0 10px,
+    transparent 10px 36px
+  );
+  background-position: 10px 24px;
+  background-size: 14px 100%;
+  background-repeat: no-repeat;
+  pointer-events: none;
+}
+.sheet-head {
+  margin: 0 clamp(1rem, 4vw, 3rem) 0 clamp(1rem, 3vw, 2.5rem);
+  border-bottom: 3px solid var(--print);
+}
+.sheet-title {
+  font-size: clamp(2.5rem, 5vw, 3.75rem);
+  line-height: 0.9;
+}
+.sheet-foot {
+  border-top: 3px solid var(--print);
+  margin: 0 clamp(1rem, 4vw, 3rem) 0 clamp(1rem, 3vw, 2.5rem);
+  padding-left: 0;
+  padding-right: 0;
+}
+.questions > li + li {
+  border-top: 1px solid var(--line);
+}
+.question {
+  padding-left: clamp(1rem, 3vw, 2.5rem);
+}
+
+/* ---------- top bar ---------- */
+
+.topbar {
+  border-bottom: 3px solid var(--print);
+  background: var(--surface);
+  backdrop-filter: none;
+}
+.wordmark {
+  color: var(--print-text);
+  font-size: 0.9375rem;
+  font-weight: 800;
+  font-stretch: 125%;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.course-link {
+  color: var(--muted);
+  font-weight: 600;
+}
+.course-link[aria-current] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.course-link[aria-current]::after {
+  height: 3px;
+  background: var(--print);
+}
+
+/* ---------- buttons, fields, links ---------- */
+
+.btn,
+.btn-quiet {
+  min-height: 2.75rem;
+  padding: 0 1.25rem;
+  border-radius: 0;
+  font-size: 0.8125rem;
+  font-weight: 800;
+}
+.btn {
+  border: 0;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+.btn:not(:disabled):hover {
+  filter: none;
+  background: var(--wrong-text);
+}
+.btn-quiet {
+  border: 1.5px solid var(--print);
+  background: transparent;
+  color: var(--print-text);
+}
+.btn-quiet:hover {
+  background: var(--accent-wash);
+}
+.btn-small {
+  min-height: 2.25rem;
+  padding: 0 0.875rem;
+  font-size: 0.75rem;
+}
+.text-button {
+  color: var(--print-text);
+  text-underline-offset: 3px;
+}
+.label {
+  color: var(--print-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.field {
+  border: 1.5px solid var(--line-strong);
+  border-radius: 0;
+  background: var(--surface);
+}
+.field:focus {
+  border-color: var(--print);
+}
+:focus-visible {
+  outline-color: var(--print-text);
+}
+
+/* ---------- ovals: the one mark of the whole site ---------- */
+
+/* An empty answer oval; filled in graphite or salmon. */
+.mark-oval {
+  display: inline-block;
+  flex: none;
+  width: 26px;
+  height: 18px;
+  border: 1.5px solid var(--print);
+  border-radius: 50%;
+  background: var(--surface);
+  box-shadow: inset 0 0 0 2px var(--surface);
+  transition: background-color 0.28s ease;
+  vertical-align: middle;
+}
+.mark-oval.is-right {
+  background: var(--right);
+}
+.mark-oval.is-wrong {
+  background: var(--wrong);
+}
+
+/* Marking a question: bare buttons, an oval and a label; the pressed one's
+   oval is filled. */
+.question-margin {
+  padding: 0;
+  background: none;
+  gap: 0.875rem;
+}
+.question-margin[data-mark] {
+  background: none;
+}
+.question-number {
+  font-size: 4rem;
+  line-height: 0.85;
+  color: var(--print);
+}
+.question-margin[data-mark="right"] .question-number {
+  color: var(--right-text);
+}
+.question-margin[data-mark="wrong"] .question-number {
+  color: var(--wrong-text);
+}
+.question-margin[data-mark="skipped"] .question-number {
+  color: var(--skip-text);
+}
+.mark {
+  min-height: 2.5rem;
+  padding: 0;
+  gap: 0.75rem;
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 0.9375rem;
+  font-weight: 500;
+}
+.mark:hover {
+  border: 0;
+  color: var(--ink);
+}
+.mark:hover .mark-oval {
+  background: var(--accent-wash);
+}
+.mark[aria-pressed="true"] {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+.mark-right[aria-pressed="true"],
+.mark-wrong[aria-pressed="true"],
+.mark-skipped[aria-pressed="true"] {
+  border: 0;
+  background: none;
+  color: var(--ink);
+}
+.mark-right[aria-pressed="true"] .mark-oval {
+  background: var(--right);
+}
+.mark-wrong[aria-pressed="true"] .mark-oval {
+  background: var(--wrong);
+}
+.mark-skipped[aria-pressed="true"] .mark-oval {
+  background: var(--skip);
+}
+
+/* Topic pickers (the bank's filter, the exam's topics) are ovals too. */
+.option,
+.choice {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  color: var(--muted);
+}
+.option::before,
+.choice::before {
+  content: "";
+  flex: none;
+  width: 20px;
+  height: 14px;
+  border: 1.5px solid var(--print);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 2px var(--surface);
+  background: var(--surface);
+  transition: background-color 0.2s ease;
+}
+.option:hover,
+.choice:hover {
+  background: none;
+  color: var(--ink);
+}
+.option[aria-checked="true"],
+.choice[aria-pressed="true"] {
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font-weight: 700;
+}
+.option[aria-checked="true"]::before,
+.choice[aria-pressed="true"]::before {
+  background: var(--ink);
+}
+.filter-name {
+  color: var(--print-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+/* The exam's syllabus strip: printed boxes filled by how the exam went. */
+.syllabus-title {
+  color: var(--print-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.syllabus-topic {
+  border-radius: 0;
+  border-color: var(--line-strong);
+}
+
+/* The home page's study plan: one oval per topic. */
+.plan-ovals {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.plan-oval {
+  width: 18px;
+  height: 12px;
+  border: 1.2px solid var(--print);
+  border-radius: 50%;
+  box-shadow: inset 0 0 0 1.5px var(--surface);
+  background: var(--surface);
+}
+.plan-oval[data-state="right"] {
+  background: var(--right);
+}
+.plan-oval[data-state="wrong"] {
+  background: var(--wrong);
+}
+.plan-oval[data-state="mixed"] {
+  background: linear-gradient(90deg, var(--right) 50%, var(--surface) 50%);
+}
+
+/* ---------- headings and the home sheet ---------- */
+
+.course-code {
+  font-size: clamp(3.5rem, 9vw, 6rem);
+  line-height: 0.86;
+}
+.home-sheet {
+  max-width: 68rem;
+  margin: 0 auto;
+}
+.home-head {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  align-items: end;
+  gap: 2rem;
+  margin: 0;
+  padding: 2.5rem clamp(1rem, 4vw, 3rem) 2.25rem clamp(1rem, 3vw, 2.5rem);
+  border-bottom: 3px solid var(--print);
+}
+.home-title {
+  max-width: none;
+  font-size: clamp(3rem, 7vw, 5.75rem);
+  line-height: 0.86;
+}
+.home-title-print {
+  color: var(--print);
+}
+.home-lede {
+  max-width: 34rem;
+  margin: 0;
+  font-size: 1.125rem;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.oval-legend {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin-top: 1.125rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+.oval-legend .mark-oval + *,
+.oval-legend .mark-oval:not(:first-child) {
+  margin-left: 0.5rem;
+}
+.home-section {
+  padding: 0 clamp(1rem, 4vw, 3rem) 0 clamp(1rem, 3vw, 2.5rem);
+}
+.home-section h2 {
+  margin: 1.75rem 0 0.25rem;
+  color: var(--print-text);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.home-section + .home-section {
+  margin-top: 0.5rem;
+}
+.home-foot {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1.5rem;
+  margin-top: 1.5rem;
+  padding-top: 1.25rem;
+  padding-bottom: 1.5rem;
+  font-size: 0.8125rem;
+  color: var(--muted);
+}
+
+/* Each course is a row on the sheet: its number, its name and plan, and the
+   two ways in. */
+.course-cards {
+  display: block;
+}
+.course-card {
+  display: grid;
+  grid-template-columns: 11rem minmax(0, 1fr) auto;
+  grid-template-areas:
+    "code name actions"
+    "code plan actions";
+  align-items: center;
+  gap: 0.375rem 1.5rem;
+  height: auto;
+  padding: 1.125rem 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+.course-card-code {
+  grid-area: code;
+  font-size: 2.5rem;
+  line-height: 1;
+}
+.course-card-name {
+  grid-area: name;
+  align-self: end;
+  color: var(--ink);
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.course-card .study-plan {
+  grid-area: plan;
+  margin: 0;
+}
+.course-card .study-plan-note {
+  margin-top: 0.375rem;
+}
+.course-card-actions {
+  grid-area: actions;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  gap: 0.625rem;
+}
+
+/* ---------- course page ---------- */
+
+.tabs {
+  gap: 1.5rem;
+  padding: 0;
+  border-radius: 0;
+  background: none;
+  border-bottom: 1.5px solid var(--line-strong);
+}
+.tab {
+  padding: 0.625rem 0;
+  border-radius: 0;
+  margin-bottom: -1.5px;
+  border-bottom: 3px solid transparent;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.tab[aria-current],
+.tab[aria-selected="true"] {
+  background: none;
+  box-shadow: none;
+  color: var(--ink);
+  border-bottom-color: var(--print);
+}
+.follow-undo {
+  display: none;
+}
+.follow-button[aria-pressed="true"]:is(:hover, :focus-visible) .follow-now {
+  display: none;
+}
+.follow-button[aria-pressed="true"]:is(:hover, :focus-visible) .follow-undo {
+  display: inline;
+}
+
+/* ---------- results, guide, waking ---------- */
+
+.results {
+  border: 0;
+  border-radius: 0;
+  box-shadow: var(--raise);
+}
+.guide-title {
+  font-size: clamp(3rem, 7vw, 5rem);
+  line-height: 0.88;
+}
+.guide-step-number {
+  font-stretch: 62%;
+  font-weight: 800;
+  color: var(--print);
+}
+.wake-panel-brand {
+  color: var(--print-text);
+  font-stretch: 125%;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+.wake-panel-title {
+  line-height: 0.9;
+}
+.waking-bar span,
+.sheet-progress::after {
+  background: var(--print);
+}
+.question-skeleton {
+  border-radius: 0;
+}
+
+@media (max-width: 52rem) {
+  .sheet {
+    padding-left: 22px;
+  }
+  .sheet::before {
+    width: 22px;
+    background-position: 6px 20px;
+    background-size: 10px 100%;
+  }
+  .home-head {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+  .course-card {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "code" "name" "plan" "actions";
+  }
+  .question-number {
+    font-size: 2.5rem;
+  }
+}
+@media print {
+  .sheet::before {
+    display: none;
   }
 }

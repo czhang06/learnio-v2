@@ -19,8 +19,25 @@ export default function FollowButton({ code }: { code: string }) {
   }
 
   return (
-    <button type="button" className="btn-quiet btn-small follow-button" aria-pressed={following} disabled={busy} onClick={toggle}>
-      {following ? "Following" : "Follow this course"}
+    <button
+      type="button"
+      className="btn-quiet btn-small follow-button"
+      aria-pressed={following}
+      disabled={busy}
+      onClick={toggle}
+    >
+      {following ? (
+        // Hover or focus shows what a click does; the toggle state (aria-pressed)
+        // tells screen readers the same.
+        <>
+          <span className="follow-now">Following</span>
+          <span className="follow-undo" aria-hidden="true">
+            Unfollow
+          </span>
+        </>
+      ) : (
+        "Follow this course"
+      )}
     </button>
   );
 }

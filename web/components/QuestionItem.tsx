@@ -15,23 +15,43 @@ interface Props {
 
 // Class names are written out in full: Tailwind keeps only the class names it
 // finds as literal strings in the source, so "mark-" + value would be dropped.
-const MARKS: { value: Result; label: string; status: string; className: string }[] = [
-  { value: "right", label: "Got it", status: "Got it", className: "mark mark-right" },
-  { value: "wrong", label: "Missed it", status: "Missed", className: "mark mark-wrong" },
-  { value: "skipped", label: "Skipped", status: "Skipped", className: "mark mark-skipped" },
+const MARKS: {
+  value: Result;
+  label: string;
+  status: string;
+  className: string;
+}[] = [
+  {
+    value: "right",
+    label: "Got it",
+    status: "Got it",
+    className: "mark mark-right",
+  },
+  {
+    value: "wrong",
+    label: "Missed it",
+    status: "Missed",
+    className: "mark mark-wrong",
+  },
+  {
+    value: "skipped",
+    label: "Skipped",
+    status: "Skipped",
+    className: "mark mark-skipped",
+  },
 ];
 
-function MarkIcon({ value }: { value: Result }) {
-  return (
-    <svg className="mark-icon" viewBox="0 0 16 16" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="2.25" strokeLinecap="round" strokeLinejoin="round">
-      {value === "right" && <path d="M3 8.5l3.2 3L13 4.5" />}
-      {value === "wrong" && <path d="M4 4l8 8M12 4l-8 8" />}
-      {value === "skipped" && <path d="M3.5 8h9" />}
-    </svg>
-  );
+/** The oval you fill in on an answer sheet; the button's label says the rest. */
+function Oval() {
+  return <span className="mark-oval" aria-hidden="true" />;
 }
 
-export default function QuestionItem({ question, number, result, onMark }: Props) {
+export default function QuestionItem({
+  question,
+  number,
+  result,
+  onMark,
+}: Props) {
   const parsed = useMemo(() => parseQuestion(question.text), [question.text]);
   const account = useAccount();
   const [saveError, setSaveError] = useState(false);
@@ -49,7 +69,10 @@ export default function QuestionItem({ question, number, result, onMark }: Props
           alone: the label and the pressed button say it too. */}
       <div className="question-margin" data-mark={marked?.value}>
         <div className="question-margin-head" aria-hidden="true">
-          <span className="question-number">{number}</span>
+          {/* Two digits, as an answer sheet numbers its rows. */}
+          <span className="question-number">
+            {String(number).padStart(2, "0")}
+          </span>
           {/* Keyed, so it fades in again whenever the mark changes. */}
           {marked && (
             <span key={marked.value} className="question-status">
@@ -57,9 +80,15 @@ export default function QuestionItem({ question, number, result, onMark }: Props
             </span>
           )}
         </div>
-        {question.topics.length > 0 && <p className="question-topics">On {question.topics.join(", ")}</p>}
+        {question.topics.length > 0 && (
+          <p className="question-topics">On {question.topics.join(", ")}</p>
+        )}
         {onMark && (
-          <div className="marks no-print" role="group" aria-label={"How did question " + number + " go?"}>
+          <div
+            className="marks no-print"
+            role="group"
+            aria-label={"How did question " + number + " go?"}
+          >
             {MARKS.map((m) => (
               <button
                 key={m.value}
@@ -68,16 +97,23 @@ export default function QuestionItem({ question, number, result, onMark }: Props
                 aria-pressed={result === m.value}
                 onClick={() => onMark(result === m.value ? null : m.value)}
               >
-                <MarkIcon value={m.value} />
+                <Oval />
                 {m.label}
               </button>
             ))}
           </div>
         )}
         {account.status === "signed-in" && (
-          <button type="button" className="text-button save-button no-print" aria-pressed={saved} onClick={toggleSave}>
+          <button
+            type="button"
+            className="text-button save-button no-print"
+            aria-pressed={saved}
+            onClick={toggleSave}
+          >
             {saved ? "Saved" : "Save for later"}
-            {saveError && <span className="sr-note"> (could not save, try again)</span>}
+            {saveError && (
+              <span className="sr-note"> (could not save, try again)</span>
+            )}
           </button>
         )}
       </div>
@@ -90,7 +126,12 @@ export default function QuestionItem({ question, number, result, onMark }: Props
               <img
                 className="question-image"
                 src={imageUrl(question.image_url)}
-                alt={"Question " + number + ": " + question.text.replace(/\s+/g, " ").slice(0, 300)}
+                alt={
+                  "Question " +
+                  number +
+                  ": " +
+                  question.text.replace(/\s+/g, " ").slice(0, 300)
+                }
                 width={question.image_width ?? undefined}
                 height={question.image_height ?? undefined}
                 loading={number <= 2 ? "eager" : "lazy"}
@@ -106,7 +147,11 @@ export default function QuestionItem({ question, number, result, onMark }: Props
           </>
         ) : (
           <>
-            {parsed.marks && <span className="question-marks">{formatMarks(parsed.marks)}</span>}
+            {parsed.marks && (
+              <span className="question-marks">
+                {formatMarks(parsed.marks)}
+              </span>
+            )}
             <QuestionText blocks={parsed.blocks} />
           </>
         )}
