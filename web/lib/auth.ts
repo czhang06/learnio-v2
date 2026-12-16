@@ -61,6 +61,9 @@ async function apiToken(claims: { sub?: string; email?: string | null; name?: st
 export const authOptions: NextAuthOptions = {
   providers: providers(),
   session: { strategy: "jwt" },
+  // Our own page, in the site's look, instead of NextAuth's default. It is
+  // also where NextAuth sends people when sign-in fails (?error=...).
+  pages: { signIn: "/signin", error: "/signin" },
   callbacks: {
     async session({ session, token }) {
       // Called each time the browser reads the session, so the API token is

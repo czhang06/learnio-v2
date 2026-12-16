@@ -105,3 +105,31 @@ def test_saved_questions(client, token, make_course, add_questions):
     assert [q["id"] for q in client.get("/api/me/saved", headers=me).json()] == [q3]
     assert client.put("/api/me/saved/99999", headers=me).status_code == 404
     assert client.get("/api/me/saved", headers=token("someone-else")).json() == []
+
+
+def test_a_first_sign_in_racing_itself_does_not_fail(engine, token, db_session):
+    # A new user's first page load sends several requests at once. Each looks
+    # the user up, finds nobody, and creates them; all but one then hit the
+    # unique constraint. The losers must use the winner's row, not fail.
+    from sqlalchemy.orm import Session
+
+    from app.users.service import user_from_token
+
+    bearer = token("racer", "racer@example.com")["Authorization"].split(" ", 1)[1]
+    with Session(engine, expire_on_commit=False) as winner:
+        first = user_from_token(winner, bearer)
+
+    with Session(engine, expire_on_commit=False) as loser:
+        real_scalar = loser.scalar
+        calls = {"n": 0}
+
+        def stale_scalar(*args, **kwargs):
+            # The loser's lookup ran before the winner committed.
+            calls["n"] += 1
+            return None if calls["n"] == 1 else real_scalar(*args, **kwargs)
+
+        loser.scalar = stale_scalar
+        second = user_from_token(loser, bearer)
+
+    assert second.id == first.id
+    assert db_session.query(User).filter_by(sub="racer").count() == 1
