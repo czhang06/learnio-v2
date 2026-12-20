@@ -1,0 +1,26 @@
+{
+  "pdf": "6-042j-mathematics-for-computer-science-fall-2010/practice/recitation-16.pdf",
+  "notes": "Four titled problems; problem 3 has 11 numbered parts, and the two-digit ones are right-aligned a column further left than the rest.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "A combinatorial proof is an argument that establishes an algebraic fact",
+      "end": "4. Conclude that n = m."
+    },
+    {
+      "number": "2",
+      "start": "Let T = {X1, . . . , Xt} be a set whose elements Xi are themselves sets",
+      "end": "in two diﬀerent ways."
+    },
+    {
+      "number": "3",
+      "start": "Learning to count takes practice!",
+      "end": "copies of Matrix Revolutions, and 1 copy of Amelie on 5 shelves?"
+    },
+    {
+      "number": "4",
+      "start": "In the beginning of today’s recitation, we gave a combinatorial proof",
+      "end": "We can also prove this theorem using induction. Give such a proof."
+    }
+  ]
+}

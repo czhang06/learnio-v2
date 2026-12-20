@@ -362,3 +362,48 @@ def test_back_matter_after_the_last_question_is_dropped():
     questions = segmenter.split_questions_with_lines(raw)
     assert [q[0] for q in questions] == [LONG_A, LONG_B]
     assert questions[1][2] == 2
+
+
+def test_numbered_parts_inside_a_single_titled_problem_stay_in_it():
+    # "1 Title" with parts 1-4, then a second list restarting at 1: the parts
+    # outnumber the one title, but they are its parts, not questions.
+    raw = (
+        " 1 A Protocol for College Admission\n"
+        " Design an algorithm with the following properties\n"
+        "   1. Every student is assigned to one university.\n"
+        "   2. Each university gets its quota of students.\n"
+        "   3. There is no pair who would both rather switch.\n"
+        "   4. It is the best possible for the students.\n"
+        " Here is the algorithm from lecture.\n"
+        "   1. Show that the algorithm terminates after NM + 1 days.\n"
+        "   2. Show that every student is assigned to one university.\n"
+        "   3. Show that each student gets their optimal university.\n"
+    )
+    result = segmenter.split_questions(raw)
+    assert len(result) == 1
+    assert result[0].startswith("A Protocol for College Admission")
+    assert "optimal university" in result[0]
+
+
+def test_titled_problems_win_over_their_longer_lists_of_parts():
+    raw = (
+        " 1 Combinatorial Proof\n"
+        " A combinatorial proof establishes an identity by counting.\n"
+        "   1. Define a set S.\n"
+        "   2. Show that |S| = n by counting one way.\n"
+        "   3. Show that |S| = m by counting another way.\n"
+        " 2 Counting Practice\n"
+        " Briefly justify your answers to the following.\n"
+        + "".join(f"   {i}. How many ways can item {i} be arranged on the shelf?\n" for i in range(1, 10))
+        + "".join(f"  {i}. How many ways can item {i} be arranged on the shelf?\n" for i in range(10, 12))
+    )
+    result = segmenter.split_questions(raw)
+    assert [r.split("\n")[0] for r in result] == ["Combinatorial Proof", "Counting Practice"]
+    assert "item 11" in result[1]
+
+
+def test_a_section_title_above_continuing_question_numbers_is_not_a_problem():
+    # The outer-problem rule needs the title further left than the list. A
+    # header at the same margin as questions 1-3 leaves them as the questions.
+    raw = f"1 Short Answers\n1. {LONG_A}\n2. {LONG_B}\n3. {LONG_C}\n"
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B, LONG_C]

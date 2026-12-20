@@ -1343,6 +1343,8 @@ body {
   .filters {
     position: static;
     gap: 1rem;
+    /* Let the topic row scroll inside the column instead of widening it. */
+    grid-template-columns: minmax(0, 1fr);
   }
   /* One scrolling row of topics, so the questions start near the top and
      the row's height is the same before and after the topics load. */
@@ -2207,7 +2209,8 @@ body {
     flex: none;
   }
   .course-menu-panel {
-    top: 100%;
+    /* Below the bar's 3px printed rule, not over it. */
+    top: calc(100% + 3px);
     left: 0.625rem;
     right: 0.625rem;
     width: auto;

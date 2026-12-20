@@ -222,3 +222,19 @@ def test_only_finished_documents_with_a_stored_pdf_can_be_reprocessed(client, ma
         db_session.add(doc)
         db_session.commit()
         assert client.post(f"/api/documents/{doc.id}/reprocess").status_code == 409
+
+
+def test_reprocessing_retires_questions_the_new_split_no_longer_produces(client, make_course, db_session):
+    # A segmenter fix that merges fragments into one problem must remove the
+    # fragments the document stored before, and nothing another document stored.
+    course = make_course()
+    doc = upload(client, make_pdf()).json()
+    current = {q["id"] for q in client.get("/api/questions", params={"course_code": "CS101"}).json()["items"]}
+    stale = Question(course_id=course.id, document_id=doc["id"], text="2. A fragment of a problem.", text_hash="stale")
+    other = Question(course_id=course.id, document_id=None, text="Added by hand.", text_hash="other")
+    db_session.add_all([stale, other])
+    db_session.commit()
+
+    assert client.post(f"/api/documents/{doc['id']}/reprocess").json()["status"] == "published"
+    after = {q["id"] for q in client.get("/api/questions", params={"course_code": "CS101"}).json()["items"]}
+    assert after == current | {other.id}

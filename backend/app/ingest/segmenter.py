@@ -210,6 +210,33 @@ def _groups(heads: list[_Heading]) -> list[list[_Heading]]:
     return list(groups.values())
 
 
+def _outer_problems(groups, chains, group, chain):
+    """Prefer titled problems over the numbered parts nested inside them.
+
+    A sheet such as "1 A Protocol for College Admission" followed by parts
+    "1.", "2.", ... has one question, but its parts outnumber its titles, and
+    with a single problem no restart can give them away. When a title or
+    keyword group starts at 1, sits further left than every heading of the
+    chosen run and begins before it, the run is nested inside those problems
+    and the outer group holds the questions. Only titles and keyword headings
+    qualify: a bare "1." further left is as likely to be a stray as an outline.
+    """
+    # The first part's column: later two-digit numbers ("10.") are often
+    # right-aligned a column further left.
+    indent = chain[0].indent
+    for outer in groups:
+        if outer is group or outer[0].family not in ("title", "keyword"):
+            continue
+        outer_chain = chains[id(outer)]
+        if (
+            outer_chain[0].number[-1] == 1
+            and max(h.indent for h in outer_chain) + 2 <= indent
+            and outer_chain[0].match.start() < chain[0].match.start()
+        ):
+            return outer, outer_chain
+    return group, chain
+
+
 def _is_instruction(h: _Heading) -> bool:
     body = h.body
     if _NAME_ONLY.search(body) and len(normalize(body)) < 200:
@@ -263,6 +290,7 @@ def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
         ),
     )
     chain = chains[id(group)]
+    group, chain = _outer_problems(groups, chains, group, chain)
 
     # Runs of the same style outside the main chain: further sections are
     # kept, repeated or near-empty ones end the question before them.

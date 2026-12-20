@@ -6,9 +6,9 @@ The Phase 2 target is **precision and recall of at least 95%**.
 
 ## Test set
 
-24 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering all six demo courses and holding 129 questions, in two parts:
+27 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering all six demo courses and holding 138 questions, in two parts:
 
-- **dev**: 17 documents, 98 questions. These were used while developing the segmenter: 13 exams and quizzes, and 4 practice sheets (a quiz review, a problem set, a recitation and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst.
+- **dev**: 20 documents, 107 questions. These were used while developing the segmenter: 13 exams and quizzes, and 7 practice sheets (a quiz review, a problem set, four recitations and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst. Three 6.042 recitations (7, 15 and 16) were added after a layout the first 24 did not cover was found on the live site: see "Titled problems with numbered parts" below.
 - **heldout**: 7 documents, 31 questions. These were labelled after the segmenter was written and scored without looking at its output first. Each file has `"split": "heldout"`.
 
 Each `data/golden/<name>.json` names its PDF and lists the questions, each by a phrase from its first lines and one from its last lines. The labelling rules:
@@ -37,8 +37,11 @@ Merged questions, questions cut in two, repeated copies and cover pages taken fo
 | heading chains, first held-out run | heldout | 30 | 29 | 96.7% | 93.5% | 95.1% | 6 / 7 |
 | heading chains | dev | 98 | 98 | 100% | 100% | 100% | 17 / 17 |
 | heading chains | heldout | 31 | 31 | 100% | 100% | 100% | 7 / 7 |
+| heading chains, before the titled-problem rule | dev (20) | 143 | 99 | 69.2% | 92.5% | 79.2% | 17 / 20 |
+| heading chains + titled-problem rule | dev (20) | 107 | 107 | 100% | 100% | 100% | 20 / 20 |
+| heading chains + titled-problem rule | heldout | 31 | 31 | 100% | 100% | 100% | 7 / 7 |
 
-The baseline was not scored on the held-out set, which was labelled later. Per-document results are in `bench/results/ingest/`.
+The baseline was not scored on the held-out set, which was labelled later. Per-document results are in `bench/results/ingest/` (`titled-problems.json` is the current version).
 
 **Read the 100% rows with care.** The dev set shaped the rules. The held-out set's first run (96.7% / 93.5%) is the honest estimate for unseen exams. Its one miss was a heading style the rules did not know: the dagger-marked graduate problems "G1†" that 10 of the 6.041 problem sets use. The rule added for it is specific to that convention. The next layout-specific change should be checked against freshly labelled exams, not these.
 
@@ -61,7 +64,17 @@ After the main run, a later run of the same style is handled in one of two ways:
 
 Separately, ingestion now rejects PDFs whose extracted text is gibberish (fonts with no character map) with an error asking for another copy, instead of storing nonsense. The two 2011 18.06 files are the only ones in the OCW set it flags.
 
+### Titled problems with numbered parts
+
+The first 24 documents scored 100%, yet questions on the live site were missing their context: "2. ∀i, ui gets assigned ni students." with the problem it belongs to cut away. The source was a layout none of the 24 had. Several 6.042 recitations are titled problems ("1 A Protocol for College Admission") whose numbered parts ("1.", "2.", ...) outnumber the titles. The rule that a nested list restarts at 1 and so cannot outrun the questions fails when a sheet has one problem, or a few problems with long lists. Recitation 7 returned its 7 parts as 7 questions, and recitation 15 returned 28 pieces for 4 problems.
+
+The fix: when a group of title or keyword headings starts at 1, sits at least two columns further left than the first heading of the chosen run, and starts before it, that run is nested inside those problems, and the titles are the questions. A bare "1." further left does not qualify, and neither does a title at the same margin as the list (a section header above questions 1, 2, 3 stays a header).
+
+Across all 188 OCW files the change moves 9 documents, all 6.042 recitations (5, 7, 8, 9, 13, 14, 15, 16, 23), and each now returns exactly its titled problems. Three of them were labelled and added to the dev set. As with the earlier rules, these labels were made while writing the fix, so they show the fix works on the layout. They are not an independent estimate.
+
 ### Remaining gaps
+
+- **Running headers** such as "Recitation 15 4" can stay at the end of a question's text. The question's image is cropped from the PDF and is unaffected.
 
 - **Unnumbered single problems** (6.041 recitation 22) return no questions, and the upload fails with "No questions found".
 - **Unreadable PDFs** need OCR or the LLM fallback.

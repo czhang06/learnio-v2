@@ -2,7 +2,7 @@ import logging
 
 import fitz  # PyMuPDF
 from fastapi import HTTPException
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.orm import Session
 
@@ -76,6 +76,11 @@ def publish_document(session: Session, doc: Document) -> Document:
     A draft whose text is already in the course is not stored again, but its
     text and image replace the stored ones: same words, possibly better layout,
     so re-uploading a PDF refreshes questions stored by an older ingester.
+
+    Questions this document stored on an earlier run that its new split no
+    longer produces are removed: a segmenter fix that merges three fragments
+    into one problem must retire the fragments, not leave them beside it.
+    Only questions first stored by this document are touched.
     """
     if doc.status != DocumentStatus.NEEDS_REVIEW:
         raise HTTPException(409, f"Only documents awaiting review can be published (this one is {doc.status})")
@@ -112,6 +117,12 @@ def publish_document(session: Session, doc: Document) -> Document:
         for name in draft.topic_names:
             if name in topic_ids:
                 session.execute(question_topics.insert().values(question_id=row[0], topic_id=topic_ids[name]))
+    current = [draft.text_hash for draft in doc.drafts]
+    retired = session.execute(
+        delete(Question).where(Question.document_id == doc.id, Question.text_hash.not_in(current))
+    ).rowcount
+    if retired:
+        log.info("document %s: removed %s questions its new split no longer produces", doc.id, retired)
     doc.drafts.clear()
     doc.question_count = stored
     doc.status = DocumentStatus.PUBLISHED
