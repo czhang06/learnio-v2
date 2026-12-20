@@ -1,0 +1,21 @@
+{
+  "pdf": "6-042j-mathematics-for-computer-science-fall-2010/practice/recitation-17.pdf",
+  "notes": "Three titled problems, preceded by a numbered list of instructions (\"The Four-Step Method\", 1-4) that is not a question. The list starts before problem 1, and the first fix's rule required the titles to come first.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Suppose that Let’s Make a Deal is played according to diﬀerent rules.",
+      "end": "she wins the prize?"
+    },
+    {
+      "number": "2",
+      "start": "Let’s consider another variation of the four-doors problem.",
+      "end": "the probability that he wins the prize?"
+    },
+    {
+      "number": "3",
+      "start": "3.1 Carol picks the smallest door",
+      "end": "for each observation individually.)"
+    }
+  ]
+}

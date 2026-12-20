@@ -6,9 +6,9 @@ The Phase 2 target is **precision and recall of at least 95%**.
 
 ## Test set
 
-27 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering all six demo courses and holding 138 questions, in two parts:
+28 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering all six demo courses and holding 141 questions, in two parts:
 
-- **dev**: 20 documents, 107 questions. These were used while developing the segmenter: 13 exams and quizzes, and 7 practice sheets (a quiz review, a problem set, four recitations and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst. Three 6.042 recitations (7, 15 and 16) were added after a layout the first 24 did not cover was found on the live site: see "Titled problems with numbered parts" below.
+- **dev**: 21 documents, 110 questions. These were used while developing the segmenter: 13 exams and quizzes, and 8 practice sheets (a quiz review, a problem set, five recitations and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst. Four 6.042 recitations (7, 15, 16 and 17) were added after a layout the first 24 did not cover was found on the live site: see "Titled problems with numbered parts" below.
 - **heldout**: 7 documents, 31 questions. These were labelled after the segmenter was written and scored without looking at its output first. Each file has `"split": "heldout"`.
 
 Each `data/golden/<name>.json` names its PDF and lists the questions, each by a phrase from its first lines and one from its last lines. The labelling rules:
@@ -39,6 +39,7 @@ Merged questions, questions cut in two, repeated copies and cover pages taken fo
 | heading chains | heldout | 31 | 31 | 100% | 100% | 100% | 7 / 7 |
 | heading chains, before the titled-problem rule | dev (20) | 143 | 99 | 69.2% | 92.5% | 79.2% | 17 / 20 |
 | heading chains + titled-problem rule | dev (20) | 107 | 107 | 100% | 100% | 100% | 20 / 20 |
+| titled-problem rule, preamble lists allowed | dev (21) | 110 | 110 | 100% | 100% | 100% | 21 / 21 |
 | heading chains + titled-problem rule | heldout | 31 | 31 | 100% | 100% | 100% | 7 / 7 |
 
 The baseline was not scored on the held-out set, which was labelled later. Per-document results are in `bench/results/ingest/` (`titled-problems.json` is the current version).
@@ -71,6 +72,8 @@ The first 24 documents scored 100%, yet questions on the live site were missing 
 The fix: when a group of title or keyword headings starts at 1, sits at least two columns further left than the first heading of the chosen run, and starts before it, that run is nested inside those problems, and the titles are the questions. A bare "1." further left does not qualify, and neither does a title at the same margin as the list (a section header above questions 1, 2, 3 stays a header).
 
 Across all 188 OCW files the change moves 9 documents, all 6.042 recitations (5, 7, 8, 9, 13, 14, 15, 16, 23), and each now returns exactly its titled problems. Three of them were labelled and added to the dev set. As with the earlier rules, these labels were made while writing the fix, so they show the fix works on the layout. They are not an independent estimate.
+
+A tenth, recitation 17, was found on the live site afterwards. It opens with a numbered list of instructions ("The Four-Step Method", 1 to 4) before problem 1, so the titles did not start first and the rule passed over them. The titles now also qualify when there are at least two of them. Across the 188 files this moves only recitation 17 (6 pieces to its 3 problems), which was labelled and added to the dev set.
 
 ### Remaining gaps
 
