@@ -216,9 +216,10 @@ def _outer_problems(groups, chains, group, chain):
     A sheet such as "1 A Protocol for College Admission" followed by parts
     "1.", "2.", ... has one question, but its parts outnumber its titles, and
     with a single problem no restart can give them away. When a title or
-    keyword group starts at 1, sits further left than every heading of the
-    chosen run and begins before it, the run is nested inside those problems
-    and the outer group holds the questions. Only titles and keyword headings
+    keyword group starts at 1, sits further left than the chosen run, and
+    either begins before it or has at least two problems (a sheet can open
+    with a numbered list of instructions before problem 1), the run is nested
+    inside those problems and the outer group holds the questions. Only titles and keyword headings
     qualify: a bare "1." further left is as likely to be a stray as an outline.
     """
     # The first part's column: later two-digit numbers ("10.") are often
@@ -231,7 +232,7 @@ def _outer_problems(groups, chains, group, chain):
         if (
             outer_chain[0].number[-1] == 1
             and max(h.indent for h in outer_chain) + 2 <= indent
-            and outer_chain[0].match.start() < chain[0].match.start()
+            and (outer_chain[0].match.start() < chain[0].match.start() or len(outer_chain) >= 2)
         ):
             return outer, outer_chain
     return group, chain

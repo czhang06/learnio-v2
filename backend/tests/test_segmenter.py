@@ -407,3 +407,24 @@ def test_a_section_title_above_continuing_question_numbers_is_not_a_problem():
     # header at the same margin as questions 1-3 leaves them as the questions.
     raw = f"1 Short Answers\n1. {LONG_A}\n2. {LONG_B}\n3. {LONG_C}\n"
     assert segmenter.split_questions(raw) == [LONG_A, LONG_B, LONG_C]
+
+
+def test_a_numbered_list_of_instructions_before_the_first_titled_problem():
+    # The sheet opens with a method in steps 1-4, then titled problems with
+    # their own parts. The steps are not a question, and the parts stay inside.
+    raw = (
+        " The Four-Step Method\n"
+        "   1. Find the sample space. (Use a tree diagram.)\n"
+        "   2. Define events of interest.\n"
+        "   3. Determine outcome probabilities.\n"
+        "   4. Compute event probabilities.\n"
+        " 1 The Four-Door Deal\n"
+        " There are four doors, with a prize hidden behind one of them.\n"
+        "   1. Stu stays with his original door. What is the probability that he wins?\n"
+        "   2. Zelda switches to another door. What is the probability that she wins?\n"
+        " 2 Earliest Door\n"
+        " Now the contestant always switches to the earliest door. What is the chance?\n"
+    )
+    result = segmenter.split_questions(raw)
+    assert [r.split("\n")[0] for r in result] == ["The Four-Door Deal", "Earliest Door"]
+    assert "Zelda" in result[0]

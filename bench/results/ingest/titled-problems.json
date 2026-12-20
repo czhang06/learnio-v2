@@ -1,24 +1,24 @@
 {
   "totals": {
     "all": {
-      "documents": 27,
-      "gold": 138,
-      "predicted": 138,
-      "correct": 138,
+      "documents": 28,
+      "gold": 141,
+      "predicted": 141,
+      "correct": 141,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
-      "documents_all_correct": 27
+      "documents_all_correct": 28
     },
     "dev": {
-      "documents": 20,
-      "gold": 107,
-      "predicted": 107,
-      "correct": 107,
+      "documents": 21,
+      "gold": 110,
+      "predicted": 110,
+      "correct": 110,
       "precision": 1.0,
       "recall": 1.0,
       "f1": 1.0,
-      "documents_all_correct": 20
+      "documents_all_correct": 21
     },
     "heldout": {
       "documents": 7,
@@ -269,6 +269,17 @@
       "gold": 4,
       "predicted": 4,
       "correct": 4,
+      "merged": [],
+      "cut": [],
+      "missed": [],
+      "extra": 0
+    },
+    {
+      "name": "6042-recitation-17",
+      "split": "dev",
+      "gold": 3,
+      "predicted": 3,
+      "correct": 3,
       "merged": [],
       "cut": [],
       "missed": [],
