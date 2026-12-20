@@ -1,0 +1,26 @@
+{
+  "pdf": "6-042j-mathematics-for-computer-science-fall-2010/practice/recitation-15.pdf",
+  "notes": "Four titled problems (\"1 The Tao of BOOKKEEPER\"...), most with numbered parts that outnumber the titles. The old segmenter returned 28 pieces.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "In this problem, we seek enlightenment through contemplation of the word",
+      "end": "This is the Tao of Bookkeeper."
+    },
+    {
+      "number": "2",
+      "start": "Solve the following problems using the pigeonhole principle.",
+      "end": "there exist two whose diﬀerence is a multiple of 37."
+    },
+    {
+      "number": "3",
+      "start": "Solve the following counting problems.",
+      "end": "can the cards in this double-size deck be arranged?"
+    },
+    {
+      "number": "4",
+      "start": "The Hawaiian language is rich in vowels",
+      "end": "|A1 ∪· · · ∪ An| ="
+    }
+  ]
+}
