@@ -25,9 +25,8 @@ Exams are in each course folder and practice material in its `practice/`
 subfolder. Solutions are not included. The 2010 and 2011 runs of 18.06 are
 seeded as one course, as are the 2010 and 2005 runs of 6.035. A few files
 these courses offer are left out because their text comes out unreadable or
-splits wrongly: 6.004 quiz 3 (two-column layout), 6.858 quiz 1 of 2013 (code
-line numbers taken for questions), and 6.035's 2006 quiz 2 and 2005 practice
-quiz 3 (fonts that do not map to real characters).
+splits wrongly: 6.004 quiz 3 (two-column layout) and 6.035's 2006 quiz 2 and
+2005 practice quiz 3 (fonts that do not map to real characters).
 
 ## Loading the demo
 
@@ -40,10 +39,11 @@ python bench/seed_demo.py --api http://localhost:8000 --dry-run      # what woul
 LEARNIO_ADMIN_KEY=... python bench/seed_demo.py --api https://learnio-api.onrender.com
 ```
 
-A full local run loads 254 of the 257 PDFs and 1,296 questions: 663 questions
-from the original six courses (185 of 188 PDFs) and 633 from the seven added in
-December 2026 (all 69 PDFs). The two 2011 18.06 files with unreadable fonts and
-6.041 recitation 22 (one unnumbered problem) fail with an explanation.
+A full local run loads 256 of the 258 PDFs and about 1,258 questions: 664
+from the original six courses (186 of 188 PDFs) and 594 from the seven added
+in December 2026 (all 70 PDFs). The two 2011 18.06 files with unreadable fonts
+fail with an explanation. These figures were re-measured from the segmenter's
+output, with questions repeated within a course counted once, as the API does.
 
 ## License
 

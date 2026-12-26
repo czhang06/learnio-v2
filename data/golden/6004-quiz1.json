@@ -1,0 +1,30 @@
+{
+  "pdf": "6-004-computation-structures-spring-2009/quiz1.pdf",
+  "split": "heldout",
+  "notes": "Four titled problems (\"Problem 1 (6 points): Quickies and Trickies\") with lettered parts; the licence page comes first.",
+  "running_headers": [
+    "of 4 - Quiz #1"
+  ],
+  "questions": [
+    {
+      "number": "1",
+      "start": "Quickies and Trickies",
+      "end": "can’t tell"
+    },
+    {
+      "number": "2",
+      "start": "Variable-length Codes",
+      "end": "Bits for encoding of M grade:"
+    },
+    {
+      "number": "3",
+      "start": "Saga of Helena Handbasket",
+      "end": "Can Nora’s approach be used to compute X + Y ?"
+    },
+    {
+      "number": "4",
+      "start": "Organic Logic",
+      "end": "a lenient device?"
+    }
+  ]
+}

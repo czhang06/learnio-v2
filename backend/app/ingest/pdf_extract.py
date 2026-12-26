@@ -9,6 +9,11 @@ _COLUMN_PT = 6.0
 # Lines whose tops are within this many points share a row.
 _ROW_TOLERANCE_PT = 3.0
 _CONTROL_CHARS = re.compile(r"[\x00-\x08\x0b-\x1f\x7f]")
+# Typographic ligatures ("ﬁ", "ﬂ") are one character in many PDFs. Spelled
+# out, "overﬂow" is searchable and matches the topic "buffer overflow". Only
+# these are expanded: wider Unicode normalization would also flatten maths
+# such as superscripts ("n²" to "n2").
+_LIGATURES = str.maketrans({"ﬀ": "ff", "ﬁ": "fi", "ﬂ": "fl", "ﬃ": "ffi", "ﬄ": "ffl", "ﬅ": "st", "ﬆ": "st"})
 
 
 @dataclass(frozen=True)
@@ -40,7 +45,7 @@ def _page_rows(page) -> list[tuple[float, str, tuple[float, float, float, float]
     for block in page.get_text("dict")["blocks"]:
         for line in block.get("lines", []):
             spans = line["spans"]
-            text = _CONTROL_CHARS.sub("", "".join(s["text"] for s in spans)).replace("\t", "    ")
+            text = _CONTROL_CHARS.sub("", "".join(s["text"] for s in spans)).replace("\t", "    ").translate(_LIGATURES)
             size = spans[0]["size"] if spans else 12.0
             chunks.append((line["bbox"][1], line["bbox"][0], text, size * 0.25, tuple(line["bbox"])))
     chunks.sort(key=lambda c: (c[0], c[1]))

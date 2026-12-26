@@ -1,0 +1,51 @@
+{
+  "pdf": "6-858-computer-systems-security-fall-2014/quiz1-2010.pdf",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions. Questions 1 to 8 are one-line values (\"X = 45, Y = 0\") for a single instruction, so they are one question with their setup.",
+  "questions": [
+    {
+      "number": "1-8",
+      "start": "Suppose that you use Baggy bounds checking to run the following C code",
+      "end": "X = −10, Y = 20"
+    },
+    {
+      "number": "9",
+      "start": "Consider the following C code:",
+      "end": "executed as part of an XFI module?"
+    },
+    {
+      "number": "10",
+      "start": "if the above code is executed as part of an XFI module",
+      "end": "executed as part of an XFI module?"
+    },
+    {
+      "number": "11",
+      "start": "if the above code is executed under control-flow enforcement",
+      "end": "(no XFI)?"
+    },
+    {
+      "number": "12",
+      "start": "Ben Bitdiddle is running a web site using OKWS",
+      "end": "without making any changes to the database machine."
+    },
+    {
+      "number": "13",
+      "start": "Ben is considering running a large number of services under OKWS",
+      "end": "cannot gain under the original OKWS design."
+    },
+    {
+      "number": "14",
+      "start": "Ben Bitdiddle is worried that a plugin in his web browser",
+      "end": "Explain how or argue why not."
+    },
+    {
+      "number": "15",
+      "start": "In pages of a site which has enabled ForceHTTPS",
+      "end": "what could go wrong if this rewriting was not performed."
+    },
+    {
+      "number": "16",
+      "start": "Ben Bitdiddle runs a web site that frequently adds and removes",
+      "end": "compromise the security of Ben’s web application."
+    }
+  ]
+}

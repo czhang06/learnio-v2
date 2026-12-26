@@ -1,0 +1,95 @@
+{
+  "pdf": "6-830-database-systems-fall-2010/quiz1.pdf",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions.",
+  "running_headers": [
+    "6.830 Fall 2008, Quiz 1",
+    "Name:"
+  ],
+  "questions": [
+    {
+      "number": "1",
+      "start": "To reduce the number of plans the query optimizer must consider",
+      "end": "List three:"
+    },
+    {
+      "number": "2",
+      "start": "Give one reason why the REDO pass of ARIES must use physical logging.",
+      "end": "Give one reason why the REDO pass of ARIES must use physical logging."
+    },
+    {
+      "number": "3",
+      "start": "For the following transaction schedules, indicate which transactions would commit",
+      "end": "Justification:"
+    },
+    {
+      "number": "4",
+      "start": "Read set: {D} Write set: {D}",
+      "end": "Justification:"
+    },
+    {
+      "number": "5",
+      "start": "Consider a relational table:",
+      "end": "primary and foreign keys."
+    },
+    {
+      "number": "6",
+      "start": "Which of the eight properties (A–H) of the data are enforced",
+      "end": "by the 3NF decomposition and primary and foreign keys you gave above?"
+    },
+    {
+      "number": "7",
+      "start": "What could a database administrator do to make sure the properties",
+      "end": "enforced by the database?"
+    },
+    {
+      "number": "8",
+      "start": "Suppose you are implementing an aggregation operator for a database system",
+      "end": "answer with a sentence or brief analytical argument."
+    },
+    {
+      "number": "9",
+      "start": "Assuming the aggregate phase does only one pass over the data",
+      "end": "emit(group,val) to output the value of a group."
+    },
+    {
+      "number": "10",
+      "start": "Describe an alternative to this hashing-based algorithm.",
+      "end": "more than a sentence or two."
+    },
+    {
+      "number": "11",
+      "start": "Suppose you are given a database with the following tables and sizes",
+      "end": "T3 and no index on T2."
+    },
+    {
+      "number": "12",
+      "start": "Suppose you are given the following log file.",
+      "end": "Committed:"
+    },
+    {
+      "number": "13",
+      "start": "Suppose the dirty page table in the CP record has only page A in it. At what LSN",
+      "end": "the REDO pass of recovery begin?"
+    },
+    {
+      "number": "14",
+      "start": "What pages may be written during the REDO pass",
+      "end": "may be written during the REDO pass of recovery?"
+    },
+    {
+      "number": "15",
+      "start": "Once again, suppose the dirty page table in the CP record has only page A in it.",
+      "end": "pages may be written during the UNDO pass of recovery?"
+    },
+    {
+      "number": "16",
+      "start": "Oracle and Postgres both use a form of transaction isolation called snapshot isolation.",
+      "end": "example of a non-serializable schedule."
+    },
+    {
+      "number": "17",
+      "start": "Oracle claims that snapshot isolation is much faster than traditional concurrency",
+      "end": "trol. Why?"
+    }
+  ]
+}

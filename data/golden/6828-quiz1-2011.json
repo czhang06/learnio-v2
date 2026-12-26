@@ -1,0 +1,60 @@
+{
+  "pdf": "6-828-operating-system-engineering-fall-2012/quiz1-2011.pdf",
+  "split": "heldout",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions.",
+  "running_headers": [
+    "Name:"
+  ],
+  "questions": [
+    {
+      "number": "1",
+      "start": "Unix’s API is carefully designed so that programs compose easily",
+      "end": "programs and explain briefly why."
+    },
+    {
+      "number": "2",
+      "start": "In xv6, wakeup must scan the entire ptable",
+      "end": "acquire(lk);"
+    },
+    {
+      "number": "3",
+      "start": "swtch in xv6 doesn’t explicitly save and restore",
+      "end": "contain any code that saves %eip?"
+    },
+    {
+      "number": "4",
+      "start": "Albert has a computer running xv6.",
+      "end": "Explain why the processes never wake up from the sleep in bget(). (Hint: look at bmap.)"
+    },
+    {
+      "number": "5",
+      "start": "Albert decides to take a different approach",
+      "end": "Explain what is going on."
+    },
+    {
+      "number": "6",
+      "start": "Currently, the JOS kernel reserves part of every user environment’s address space",
+      "end": "prevents user code from reading or writing sensitive kernel data?"
+    },
+    {
+      "number": "7",
+      "start": "Ben separates the user and kernel address spaces.",
+      "end": "Why is this necessary?"
+    },
+    {
+      "number": "8",
+      "start": "Ben modifies alltraps (which runs from the trampoline page)",
+      "end": "In fact, it will load the kernel page directory. Why?"
+    },
+    {
+      "number": "9",
+      "start": "When Ben runs his code, he finds that it executes the lcr3",
+      "end": "Why and how can he fix this?"
+    },
+    {
+      "number": "10",
+      "start": "Ben fixes this problem and then discovers that he needs to rewrite sys_cputs",
+      "end": "how Ben can fix sys_cputs."
+    }
+  ]
+}
