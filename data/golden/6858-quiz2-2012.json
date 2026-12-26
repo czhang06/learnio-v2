@@ -1,0 +1,62 @@
+{
+  "pdf": "6-858-computer-systems-security-fall-2014/quiz2-2012.pdf",
+  "split": "heldout",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Answer the following questions based on the paper",
+      "end": "as in the paper)."
+    },
+    {
+      "number": "2",
+      "start": "Alyssa wants to learn the identity of a hidden service running on Tor",
+      "end": "Will Alyssa’s plan work? Why or why not?"
+    },
+    {
+      "number": "3",
+      "start": "Ben Bitdiddle wants to revise the OAuth protocol",
+      "end": "(identified by parameter i)."
+    },
+    {
+      "number": "4",
+      "start": "Ben combines steps 1, 3, and 5 to improve performance",
+      "end": "along with the Authz request to the IdP server."
+    },
+    {
+      "number": "5",
+      "start": "Suppose that an adversary steals a laptop protected with BitLocker",
+      "end": "both on the main CPU and on the TPM?"
+    },
+    {
+      "number": "6",
+      "start": "Alyssa P. Hacker is building FiveSquare",
+      "end": "should the friend pass to Attest(...)?"
+    },
+    {
+      "number": "7",
+      "start": "You are implementing the Koi Phone Agent for Android",
+      "end": "whether these permission strings are dangerous, etc)?"
+    },
+    {
+      "number": "8",
+      "start": "What permissions does the application have to request access to in its manifest?",
+      "end": "whether these permission strings are dangerous, etc)?"
+    },
+    {
+      "number": "9",
+      "start": "How should the Koi agent, together with the phone’s user",
+      "end": "are the ones that the user trusts?"
+    },
+    {
+      "number": "10",
+      "start": "Alyssa is reviewing Ben’s lab 6 code for sandboxing Javascript",
+      "end": "What did Ben miss in his sandbox implementation?"
+    },
+    {
+      "number": "11",
+      "start": "Propose a fix for Ben’s problem",
+      "end": "(i.e., code is best)."
+    }
+  ]
+}

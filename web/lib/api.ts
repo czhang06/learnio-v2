@@ -136,6 +136,20 @@ export function setApiToken(token: string | null): void {
   apiToken = token;
 }
 
+/** Plain-language errors: say what happened and what to do, never the API's
+ * address or a bare status code. */
+const UNREACHABLE =
+  "LearnIO's server didn't answer. Check your connection, then try again in a moment.";
+
+function failedMessage(status: number): string {
+  if (status === 401 || status === 403)
+    return "You're not allowed to do that. Try signing in again.";
+  if (status === 404) return "That isn't here any more. Refresh the page and try again.";
+  if (status === 429) return "Too many requests at once. Wait a moment, then try again.";
+  if (status >= 500) return "The server hit a problem (" + status + "). Try again in a moment.";
+  return "That didn't work (" + status + "). Try again.";
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let res: Response;
   const headers = new Headers(init?.headers);
@@ -143,10 +157,10 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   try {
     res = await fetch(API_URL + path, { ...init, headers });
   } catch {
-    throw new ApiError("Could not reach the API at " + API_URL, 0);
+    throw new ApiError(UNREACHABLE, 0);
   }
   if (!res.ok) {
-    let message = "Request failed (" + res.status + ")";
+    let message = failedMessage(res.status);
     try {
       const body: unknown = await res.json();
       if (body && typeof body === "object") {
@@ -182,11 +196,11 @@ export async function checkAdminKey(key: string): Promise<boolean> {
   try {
     res = await fetch(API_URL + "/api/admin/check", { method: "POST", headers: { "X-Admin-Key": key } });
   } catch {
-    throw new ApiError("Could not reach the API at " + API_URL, 0);
+    throw new ApiError(UNREACHABLE, 0);
   }
   if (res.status === 204) return true;
   if (res.status === 403) return false;
-  throw new ApiError("Request failed (" + res.status + ")", res.status);
+  throw new ApiError(failedMessage(res.status), res.status);
 }
 
 export function listCourses(): Promise<Course[]> {
@@ -201,8 +215,13 @@ export function createCourse(code: string, name: string, topics: string[]): Prom
   });
 }
 
+/** Topics in dictionary order, ignoring case: "determinants" before "SVD". */
+export function sortTopics(topics: string[]): string[] {
+  return [...topics].sort((a, b) => a.localeCompare(b, "en", { sensitivity: "base" }));
+}
+
 export function listTopics(code: string): Promise<string[]> {
-  return request<string[]>("/api/courses/" + encodeURIComponent(code) + "/topics");
+  return request<string[]>("/api/courses/" + encodeURIComponent(code) + "/topics").then(sortTopics);
 }
 
 export function uploadDocument(

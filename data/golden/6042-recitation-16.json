@@ -1,6 +1,9 @@
 {
   "pdf": "6-042j-mathematics-for-computer-science-fall-2010/practice/recitation-16.pdf",
   "notes": "Four titled problems; problem 3 has 11 numbered parts, and the two-digit ones are right-aligned a column further left than the rest.",
+  "running_headers": [
+    "Recitation 16"
+  ],
   "questions": [
     {
       "number": "1",

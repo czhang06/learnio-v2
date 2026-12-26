@@ -1,0 +1,16 @@
+{
+  "pdf": "6-034-artificial-intelligence-fall-2010/quiz1-2010.pdf",
+  "notes": "Two problems, then a blank page and tear-off sheets that repeat the headings (\"Problem 1, Part A\", \"Problem 1, Part B\", \"Problem 2\") beside copies of the rules and diagrams. The copies are not questions; the old segmenter returned \"Part B\" as a third one.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Engaged in a debate regarding reverse psychology and self-fulfilling prophecy",
+      "end": "what ONE additional assertion do we need to eventually make Trinity also 'The One?'"
+    },
+    {
+      "number": "2",
+      "start": "An alien has changed his name to \u201cFord Prefect\u201d when he came to Earth",
+      "end": "Recall that beam search without backtracking is not guaranteed to succeed."
+    }
+  ]
+}

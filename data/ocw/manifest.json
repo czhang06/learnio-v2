@@ -377,6 +377,259 @@
         "vision",
         "cognitive architectures"
       ]
+    },
+    {
+      "code": "MIT 6.004",
+      "name": "Computation Structures (Spring 2009)",
+      "slug": "6-004-computation-structures-spring-2009",
+      "instructors": "Steve Ward",
+      "exams": {
+        "quiz1": "mit6_004s09_quiz01",
+        "quiz2": "mit6_004s09_quiz02",
+        "quiz5": "mit6_004s09_quiz05"
+      },
+      "practice": {
+        "tutorial-01": "mit6_004s09_tutor01",
+        "tutorial-02": "mit6_004s09_tutor02",
+        "tutorial-03": "mit6_004s09_tutor03",
+        "tutorial-04": "mit6_004s09_tutor04",
+        "tutorial-05": "mit6004s09tutor05",
+        "tutorial-06": "mit6004s09tutor06",
+        "tutorial-07": "mit6004s09tutor07",
+        "tutorial-08": "mit6004s09tutor08",
+        "tutorial-09": "mit6004s09tutor09",
+        "tutorial-10": "mit6_004s09_tutor10",
+        "tutorial-11": "mit6_004s09_tutor11",
+        "tutorial-12": "mit6_004s09_tutor12",
+        "tutorial-13": "mit6_004s09_tutor13",
+        "tutorial-14": "mit6_004s09_tutor14",
+        "tutorial-15": "mit6_004s09_tutor15",
+        "tutorial-16": "mit6_004s09_tutor16",
+        "tutorial-17": "mit6_004s09_tutor17",
+        "tutorial-18": "mit6_004s09_tutor18",
+        "tutorial-19": "mit6_004s09_tutor19",
+        "tutorial-20": "mit6_004s09_tutor20",
+        "tutorial-21": "mit6_004s09_tutor21"
+      },
+      "topics": [
+        "information and entropy",
+        "error correction",
+        "CMOS",
+        "combinational logic",
+        "sequential logic",
+        "state machines",
+        "pipelining",
+        "Beta",
+        "procedures and stacks",
+        "caches",
+        "virtual memory",
+        "interrupts",
+        "semaphores"
+      ]
+    },
+    {
+      "code": "MIT 6.005",
+      "name": "Software Construction (Spring 2016)",
+      "slug": "6-005-software-construction-spring-2016",
+      "instructors": "Max Goldman, Robert Miller",
+      "exams": {
+        "quiz1": "mit6_005s16_quiz1",
+        "quiz2": "mit6_005s16_quiz2"
+      },
+      "practice": {},
+      "topics": [
+        "specifications",
+        "testing",
+        "abstract data types",
+        "mutability",
+        "rep invariant",
+        "abstraction function",
+        "recursive data types",
+        "equality",
+        "grammars",
+        "concurrency",
+        "thread safety"
+      ]
+    },
+    {
+      "code": "MIT 6.035",
+      "name": "Computer Language Engineering (Spring 2010)",
+      "slug": "6-035-computer-language-engineering-spring-2010",
+      "instructors": "Martin Rinard, Saman Amarasinghe",
+      "exams": {
+        "quiz1": "mit6_035s10_quiz01",
+        "quiz2": "mit6_035s10_quiz02",
+        "quiz3-2009": "mit6_035s10_quiz03_2009"
+      },
+      "practice": {},
+      "topics": [
+        "regular expressions",
+        "DFA",
+        "context-free grammars",
+        "parsing",
+        "type checking",
+        "code generation",
+        "dataflow analysis",
+        "register allocation",
+        "instruction scheduling",
+        "loop optimization",
+        "parallelization"
+      ]
+    },
+    {
+      "code": "MIT 6.035",
+      "name": "Computer Language Engineering (Fall 2005, SMA 5502)",
+      "slug": "6-035-computer-language-engineering-sma-5502-fall-2005",
+      "instructors": "Martin Rinard, Saman Amarasinghe",
+      "exams": {
+        "practice-quiz1": "practice_quiz1",
+        "practice-quiz2": "practice_quiz2"
+      },
+      "practice": {},
+      "topics": [
+        "regular expressions",
+        "DFA",
+        "context-free grammars",
+        "parsing",
+        "type checking",
+        "code generation",
+        "dataflow analysis",
+        "register allocation",
+        "instruction scheduling",
+        "loop optimization",
+        "parallelization"
+      ]
+    },
+    {
+      "code": "MIT 6.828",
+      "name": "Operating System Engineering (Fall 2012)",
+      "slug": "6-828-operating-system-engineering-fall-2012",
+      "instructors": "Frans Kaashoek",
+      "exams": {
+        "quiz1-2008": "mit6_828f12_q08_1",
+        "quiz2-2008": "mit6_828f12_q08_2",
+        "quiz1-2009": "mit6_828f12_q09_1",
+        "quiz2-2009": "mit6_828f12_q09_2",
+        "quiz1-2010": "mit6_828f12_q10_1",
+        "quiz2-2010": "mit6_828f12_q10_2",
+        "quiz1-2011": "mit6_828f12_q11_1",
+        "quiz2-2011": "mit6_828f12_q11_2",
+        "quiz2-2012": "mit6_828f12_q12"
+      },
+      "practice": {},
+      "topics": [
+        "system calls",
+        "virtual memory",
+        "page tables",
+        "processes",
+        "scheduling",
+        "locks",
+        "file systems",
+        "logging",
+        "virtual machines",
+        "kernel design",
+        "interrupts"
+      ]
+    },
+    {
+      "code": "MIT 6.830",
+      "name": "Database Systems (Fall 2010)",
+      "slug": "6-830-database-systems-fall-2010",
+      "instructors": "Samuel Madden, Robert Morris, Michael Stonebraker, Carlo Curino",
+      "exams": {
+        "quiz1": "mit6_830f10_quiz01",
+        "quiz2": "mit6_830f10_quiz02"
+      },
+      "practice": {
+        "ps1": "mit6_830f10_ps1",
+        "ps2": "mit6_830f10_ps2",
+        "ps3": "mit6_830f10_ps3"
+      },
+      "topics": [
+        "relational algebra",
+        "SQL",
+        "query optimization",
+        "joins",
+        "indexes",
+        "buffer pool",
+        "schema design",
+        "concurrency control",
+        "recovery",
+        "distributed databases",
+        "column stores"
+      ]
+    },
+    {
+      "code": "MIT 6.858",
+      "name": "Computer Systems Security (Fall 2014)",
+      "slug": "6-858-computer-systems-security-fall-2014",
+      "instructors": "Nickolai Zeldovich",
+      "exams": {
+        "quiz1-2009": "mit6_858f14_q09_1",
+        "quiz2-2009": "mit6_858f14_q09_2",
+        "quiz1-2010": "mit6_858f14_q10_1",
+        "quiz2-2010": "mit6_858f14_q10_2",
+        "quiz1-2011": "mit6_858f14_q11_1",
+        "quiz2-2011": "mit6_858f14_q11_2",
+        "quiz1-2012": "mit6_858f14_q12_1",
+        "quiz2-2012": "mit6_858f14_q12_2",
+        "quiz1-2013": "mit6_858f14_q13_1",
+        "quiz2-2013": "mit6_858f14_q13_2",
+        "quiz1-2014": "mit6_858f14_q14_1",
+        "quiz2-2014": "mit6_858f14_q14_2"
+      },
+      "practice": {},
+      "topics": [
+        "buffer overflow",
+        "privilege separation",
+        "sandboxing",
+        "capabilities",
+        "web security",
+        "symbolic execution",
+        "network security",
+        "authentication",
+        "cryptography",
+        "anonymity",
+        "mobile security",
+        "side channels"
+      ]
+    },
+    {
+      "code": "MIT 6.867",
+      "name": "Machine Learning (Fall 2006)",
+      "slug": "6-867-machine-learning-fall-2006",
+      "instructors": "Tommi Jaakkola",
+      "exams": {
+        "midterm-2001": "midterm_f01",
+        "midterm-2002": "midterm_f02",
+        "midterm-2003": "midterm_f03",
+        "midterm-2004": "midterm_f04",
+        "final-2001": "final_f01",
+        "final-2002": "final_f02",
+        "final-2003": "final_f03",
+        "final-2004": "final_f04"
+      },
+      "practice": {
+        "ps1": "hw1",
+        "ps2": "hw2",
+        "ps3": "hw3",
+        "ps4": "hw4",
+        "ps5": "hw5"
+      },
+      "topics": [
+        "regression",
+        "classification",
+        "logistic regression",
+        "support vector machines",
+        "kernels",
+        "regularization",
+        "model selection",
+        "boosting",
+        "mixture models",
+        "EM algorithm",
+        "hidden Markov models",
+        "Bayesian networks"
+      ]
     }
   ],
   "note": "exams are past exams and quizzes; practice holds problem sets, recitation and tutorial problems. Solutions are not included."

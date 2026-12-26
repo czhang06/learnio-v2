@@ -428,3 +428,356 @@ def test_a_numbered_list_of_instructions_before_the_first_titled_problem():
     result = segmenter.split_questions(raw)
     assert [r.split("\n")[0] for r in result] == ["The Four-Door Deal", "Earliest Door"]
     assert "Zelda" in result[0]
+
+
+# Running headers and footers: the page of each line lets lines repeated at the
+# top or bottom of most pages ("Recitation 15 4", a page number) be dropped.
+
+
+def _paged(*pages: list[str]) -> tuple[str, list[int]]:
+    lines = [(n, line) for n, page in enumerate(pages) for line in page]
+    return "\n".join(line for _, line in lines), [n for n, _ in lines]
+
+
+def test_running_headers_are_removed_from_question_text():
+    raw, pages = _paged(
+        ["Problems for Recitation 15", f"1. {LONG_A}", "   It goes on over the page"],
+        ["Recitation 15 2", "   and ends here.", f"2. {LONG_B}"],
+        ["Recitation 15 3", f"3. {LONG_C}", "   7"],
+    )
+    found = segmenter.split_questions_with_lines(raw, pages)
+    assert [body for body, _, _ in found] == [
+        f"{LONG_A}\nIt goes on over the page\nand ends here.",
+        LONG_B,
+        LONG_C,
+    ]
+    # Line numbers still index the original text, header lines included.
+    assert [(first, end) for _, first, end in found] == [(1, 5), (5, 6), (7, 8)]
+    # Without page information the text is left as it was.
+    assert "Recitation 15 2" in segmenter.split_questions(raw)[0]
+
+
+def test_header_stacked_above_a_page_number_is_removed():
+    raw, pages = _paged(
+        ["Problem Set 1", f"Problem 1-1. {LONG_A}"],
+        ["Problem Set 1", "2", "   more of the first problem", f"Problem 1-2. {LONG_B}"],
+        ["Problem Set 1", "3", f"Problem 1-3. {LONG_C}"],
+    )
+    assert segmenter.split_questions(raw, pages) == [f"{LONG_A}\nmore of the first problem", LONG_B, LONG_C]
+
+
+def test_numbers_at_page_edges_that_do_not_follow_the_pages_are_kept():
+    # A matrix entry or table value at the top of several pages is content,
+    # not a page number: page numbers rise with the pages.
+    raw, pages = _paged(
+        [f"1. {LONG_A}", "   x"],
+        ["     4", "   more of the first", f"2. {LONG_B}"],
+        ["     4", "   more of the second", f"3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == set()
+    assert segmenter.split_questions(raw, pages)[0] == f"{LONG_A}\nx\n  4\nmore of the first"
+
+
+def test_numbered_items_at_page_edges_are_not_headers():
+    raw, pages = _paged(
+        ["Rules", f"1. {LONG_A}"],
+        [f"2. {LONG_B}", "   3. Every part restarts the list."],
+        ["   3. Every part restarts the list.", f"3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == set()
+
+
+def test_back_matter_right_after_a_last_heading_is_not_a_question():
+    raw = f"1. {LONG_A}\n2. {LONG_B}\n3.\n MIT OpenCourseWare\n http://ocw.mit.edu\n 6.034 Artificial Intelligence, Fall 2010\n"
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+# A sheet with one unnumbered problem: no heading at all, but real prose.
+
+SINGLE_PROBLEM = (
+    "                 Massachusetts Institute of Technology\n"
+    "                            Recitation 22\n"
+    "                          November 30, 2010\n"
+    "Examples 8.2 and 8.7 in the textbook\n"
+    "Romeo and Juliet start dating, but Juliet will be late on any date by a random amount X,\n"
+    "uniformly distributed over the interval [0, θ]. The parameter θ is unknown.\n"
+    " (a) How should Romeo use the lateness on their first date to update the distribution?\n"
+    " (b) Find the MAP estimate of θ based on the observation X = x.\n"
+    "MIT OpenCourseWare\n"
+    "http://ocw.mit.edu\n"
+)
+
+
+def test_an_unnumbered_single_problem_is_one_question():
+    [(body, first, end)] = segmenter.split_questions_with_lines(SINGLE_PROBLEM)
+    assert body.startswith("Romeo and Juliet start dating")  # not the title block or reading list
+    assert body.endswith("observation X = x.")
+    assert "(a) How should Romeo" in body
+    assert (first, end) == (4, 8)
+
+
+def test_the_whole_sheet_fallback_needs_real_prose():
+    assert segmenter.split_questions("   Recitation 22\n   November 30, 2010\nSee the textbook.\n") == []
+    gibberish = " ".join(["Q~¤ ¥§~} yG9<QyHE ­y{ ~{98:8¤ zq"] * 30)
+    assert segmenter.split_questions(gibberish) == []
+
+
+# Found by sweeping all 188 OCW files: tear-off sheets at the end of 6.034
+# quizzes and credit lines at the end of 6.041 recitations.
+
+
+def test_tear_off_sheets_after_the_last_question_are_dropped():
+    raw = (
+        f"Problem 1 {LONG_A}\nProblem 2 {LONG_B}\n"
+        "Tear off sheets—you need not hand in the tear off sheets\n"
+        "RULES:\nR0: IF (?X) goes to MIT, THEN (?X) is a muggle\n"
+        "This is a tear off sheet, with copies of drawings.\nGraph for Part 2A\n"
+    )
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+def test_question_headings_copied_onto_a_tear_off_sheet_are_not_questions():
+    raw = (
+        f"Problem 1 Rule Systems\n{LONG_A}\nProblem 2 Search\n{LONG_B}\n"
+        "Tear off sheet, you need not hand this in\n"
+        "Problem 1, Part A\nRules: P0 IF (OR '(?x) is a noob', '(?x) is disenchanted')\n"
+        "Problem 1, Part B\nA0: (Trinity is a noob)  A1: (Trinity loves Neo)  A2: (Neo is a noob)\n"
+        "Problem 2\n"
+        "MIT OpenCourseWare\nhttp://ocw.mit.edu\n6.034 Artificial Intelligence, Fall 2010, terms of use\n"
+    )
+    assert segmenter.split_questions(raw) == [f"Rule Systems\n{LONG_A}", f"Search\n{LONG_B}"]
+
+
+def test_credit_lines_are_removed_from_question_text():
+    raw = (
+        f"1. {LONG_A}\n                Image by MIT OpenCourseWare.\n   Figure 1\n"
+        f"2. {LONG_B}\nTextbook problems are courtesy of Athena Scientific, and are used with permission.\n"
+    )
+    assert segmenter.split_questions(raw) == [f"{LONG_A}\n\nFigure 1", LONG_B]
+
+
+def test_split_mark_counts_after_the_number():
+    # 18.06 exams total a question's parts in its heading: "1 (4+7=11 pts.)".
+    raw = f"1 (4+7=11 pts.) {LONG_A}\n2 (5 + 5 + 6 = 16 pts.) {LONG_B}\n3 (12 pts.) {LONG_C}\n"
+    assert segmenter.split_questions(raw) == [f"(4+7=11 pts.) {LONG_A}", f"(5 + 5 + 6 = 16 pts.) {LONG_B}", f"(12 pts.) {LONG_C}"]
+
+
+def test_headers_with_the_page_number_on_alternating_sides_are_one_header():
+    # Left pages print "2 Problem Set 11", right pages "Problem Set 11 3". The
+    # left-page form also looks like a heading ("2 Problem"), which used to
+    # take the place of the real "Problem 2." below it.
+    raw, pages = _paged(
+        ["Problem Set 11", f"Problem 1. {LONG_A}"],
+        ["2 Problem Set 11", f"Problem 2. {LONG_B}"],
+        ["Problem Set 11 3", "   more of the second problem", f"Problem 3. {LONG_C}"],
+        ["4 Problem Set 11", "   more of the third problem"],
+    )
+    assert segmenter.split_questions(raw, pages) == [
+        LONG_A,
+        f"{LONG_B}\nmore of the second problem",
+        f"{LONG_C}\nmore of the third problem",
+    ]
+
+
+# The MIT systems-quiz layout (6.828, 6.858, 6.830): questions are indented
+# blocks, and the setup they depend on sits at the margin above them.
+SYSTEMS_QUIZ = "\n".join(
+    [
+        "Department of Electrical Engineering and Computer Science",
+        "     Write your name on this cover sheet.",
+        "I Short questions",
+        "     1. [8 points]: Why does xv6 disable interrupts while it holds a spin lock in the kernel?",
+        "     Explain briefly what could go wrong otherwise.",
+        "     2. [6 points]: Why does the file system log write a commit record last?",
+        "II Concurrency",
+        "Ben implements a concurrent stack with the following push function, shared by all cores:",
+        "void push(int key) {",
+        "  head = new(key, head);",
+        "}",
+        "     3. [8 points]: Give an example of a race in Ben's push function.",
+        "     Say which cores do what.",
+        "     4. [6 points]: How would you fix the race you found, using a spin lock?",
+        "     Show the code.",
+    ]
+)
+
+
+def test_section_setup_goes_with_the_question_after_it():
+    found = segmenter.split_questions_with_lines(SYSTEMS_QUIZ)
+    bodies = [body for body, _, _ in found]
+    assert len(bodies) == 4
+    assert bodies[1] == "[6 points]: Why does the file system log write a commit record last?"
+    assert bodies[2] == (
+        "[8 points]: II Concurrency\n"
+        "Ben implements a concurrent stack with the following push function, shared by all cores:\n"
+        "void push(int key) {\n  head = new(key, head);\n}\n\n"
+        "Give an example of a race in Ben's push function.\nSay which cores do what."
+    )
+    # The question's image starts at the section heading.
+    assert [(first, end) for _, first, end in found][1:3] == [(5, 6), (6, 13)]
+
+
+def test_the_first_question_takes_the_section_heading_above_it():
+    body, first, _ = segmenter.split_questions_with_lines(SYSTEMS_QUIZ)[0]
+    assert body.startswith("[8 points]: I Short questions\n\nWhy does xv6 disable interrupts")
+    assert first == 2
+
+
+def test_setup_text_needs_indented_question_blocks():
+    # With questions at the margin, text between them is part of the question before.
+    raw = "\n".join(line.strip() for line in SYSTEMS_QUIZ.split("\n"))
+    bodies = segmenter.split_questions(raw)
+    assert bodies[1].endswith("II Concurrency\nBen implements a concurrent stack with the following push function, shared by all cores:\nvoid push(int key) {\nhead = new(key, head);\n}")
+    assert bodies[2] == "[8 points]: Give an example of a race in Ben's push function.\nSay which cores do what."
+
+
+def test_labels_drawn_at_the_margin_stay_in_their_question():
+    # A figure in the answer space ("emp : eid, name") is not a setup: no line of it is prose.
+    raw = "\n".join(
+        [
+            "     1. [10 points]: Put this table into third normal form and mark the keys of each table.",
+            "     Designate foreign keys with an arrow.",
+            "emp : eid, name, dno",
+            "dept : did, bldg",
+            "     2. [3 points]: Which of the properties are enforced by your decomposition?",
+            "     Explain your answer in a sentence.",
+            "     3. [3 points]: What could an administrator do to enforce the others?",
+            "     Explain your answer in a sentence.",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert bodies[0].endswith("emp : eid, name, dno\ndept : did, bldg")
+    assert bodies[1].startswith("[3 points]: Which of the properties")
+
+
+def test_answer_options_at_the_margin_are_not_setup():
+    raw = "\n".join(
+        [
+            "     1. [4 points]: Which of the following statements about the MapReduce system are true?",
+            "     Circle T or F for each statement.",
+            "T F A MapReduce job will complete even if one of the worker nodes fails during the job.",
+            "T F Map workers send their results directly to reduce workers over the network.",
+            "     2. [6 points]: Which of the following statements about two-phase commit are true?",
+            "     Circle T or F for each statement.",
+            "     3. [6 points]: Why does the presumed abort variant save forced log writes?",
+            "     Explain your answer briefly.",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert "reduce workers over the network" in bodies[0]
+    assert bodies[1].startswith("[6 points]: Which of the following statements about two-phase")
+
+
+def test_one_line_items_under_one_setup_are_one_question():
+    raw = "\n".join(
+        [
+            "I Baggy bounds checking",
+            "Suppose that you run the following C code under Baggy bounds checking, with slot size 16.",
+            "  char *p = malloc(40);",
+            "  char *q = p + X;",
+            "For the following values of X, indicate which line will cause Baggy checking to abort.",
+            "     1. [2 points]: X = 45",
+            "     2. [2 points]: X = 60",
+            "     3. [2 points]: X = -5",
+            "II Control hijacking",
+            "Consider a C function that reads a line into a 40-byte stack buffer with gets() and returns.",
+            "     4. [5 points]: Which code pointers can an adversary overwrite in this function?",
+            "     Explain briefly how the adversary would do it.",
+            "     5. [5 points]: What code could the adversary cause to be executed under XFI?",
+            "     Explain briefly how the adversary would do it.",
+        ]
+    )
+    found = segmenter.split_questions_with_lines(raw)
+    assert len(found) == 3
+    body, first, end = found[0]
+    assert body.endswith("abort.\n\n1. [2 points]: X = 45\n2. [2 points]: X = 60\n3. [2 points]: X = -5")
+    assert (first, end) == (0, 8)
+    assert found[1][0].startswith("[5 points]: II Control hijacking\n")
+
+
+def test_a_closing_course_feedback_section_is_not_questions():
+    raw = "\n".join(
+        [
+            f"1. [10 points]: {LONG_A}",
+            f"2. [10 points]: {LONG_B}",
+            "IV 6.828",
+            "We’d like to hear your opinions about 6.828, so please answer the following questions.",
+            "3. [2 points]: Which papers did you like best this term, and which would you drop?",
+            "4. [2 points]: Now that you have completed 6.828, what is the best aspect of 6.828?",
+            "End of Quiz",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [f"[10 points]: {LONG_A}", f"[10 points]: {LONG_B}"]
+
+
+def test_end_of_quiz_sign_off_is_stripped():
+    raw = f"1. {LONG_A}\n2. {LONG_B}\n          End of Quiz II\n"
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+def test_numbered_code_lines_do_not_outrun_the_questions():
+    # A listing numbered "1." to "6." outnumbers the questions; its lines are not questions.
+    code = ["char *p, *q;", "", "p = malloc(48);", "q = malloc(16);", "a = p + 46;", "*a = 0;"]
+    raw = "\n".join(
+        [
+            "Consider the following code fragment:",
+            *[f" {n}. {line}" for n, line in enumerate(code, 1)],
+            f"      1. [7 points]: {LONG_A}",
+            f"      2. [5 points]: {LONG_B}",
+            f"      3. [5 points]: {LONG_C}",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [f"[7 points]: {LONG_A}", f"[5 points]: {LONG_B}", f"[5 points]: {LONG_C}"]
+
+
+def test_headers_with_their_fields_in_either_order_are_one_header():
+    # Facing pages: "2 Your name: Quiz 1 (March 14)" and "Quiz 1 (March 14) Your name: 3".
+    raw, pages = _paged(
+        ["Your name:", f"1. {LONG_A}"],
+        ["2 Your name: Quiz 1 (March 14, 2016)", "   more of the first problem", f"2. {LONG_B}"],
+        ["Quiz 1 (March 14, 2016) Your name: 3", f"3. {LONG_C}"],
+        ["4 Your name: Quiz 1 (March 14, 2016)", "   more of the third problem"],
+        ["Quiz 1 (March 14, 2016) Your name: 5", "   and the end of it"],
+    )
+    assert segmenter.split_questions(raw, pages) == [
+        f"{LONG_A}\nmore of the first problem",
+        LONG_B,
+        f"{LONG_C}\nmore of the third problem\nand the end of it",
+    ]
+
+
+def test_a_header_on_the_only_inner_page_is_removed_when_it_repeats_the_title():
+    raw, pages = _paged(
+        ["6.042 Mathematics for Computer Science", "Problems for Recitation 13", "1 Asymptotic Notation", LONG_A],
+        ["Recitation 13 2", "2 Asymptotic Equivalence", LONG_B, "It ends with a brief justification."],
+    )
+    assert segmenter.split_questions(raw, pages) == [
+        f"Asymptotic Notation\n{LONG_A}",
+        f"Asymptotic Equivalence\n{LONG_B}\nIt ends with a brief justification.",
+    ]
+
+
+def test_a_line_that_only_shares_words_with_the_title_is_kept():
+    raw, pages = _paged(
+        ["Final exam", "The grade you would give yourself, with a brief justification.", f"1. {LONG_A}"],
+        ["brief justification.", f"2. {LONG_B}"],
+    )
+    assert segmenter.split_questions(raw, pages) == [f"{LONG_A}\nbrief justification.", LONG_B]
+
+
+def test_the_ocw_athena_note_is_removed_from_question_text():
+    raw = (
+        f"1. {LONG_A}\nThis course makes use of Athena, MIT's UNIX-based computing environment. "
+        f"OCW does not provide access to this environment.\n2. {LONG_B}\n"
+    )
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+def test_tag_topics_by_keyword_reads_ligatures():
+    # PDFs often print "fl" as one character: "overﬂow".
+    question = "Explain how a stack buffer over\ufb02ow lets an attacker overwrite the return address."
+    assert segmenter.tag_topics_by_keyword(question, ["buffer overflow", "sandboxing"]) == ["buffer overflow"]
+
+
+def test_tag_topics_by_keyword_matches_across_a_line_break():
+    assert segmenter.tag_topics_by_keyword("A buffer\n   overflow in the parser", ["Buffer Overflow"]) == ["Buffer Overflow"]

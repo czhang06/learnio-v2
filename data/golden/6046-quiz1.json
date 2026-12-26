@@ -1,6 +1,9 @@
 {
   "pdf": "6-046j-design-and-analysis-of-algorithms-spring-2015/quiz1.pdf",
   "notes": "Numbered lists inside problems (1. MARK-YELLOW...) are not separate questions.",
+  "running_headers": [
+    "6.046J/18.410J Quiz 1 Name"
+  ],
   "questions": [
     {
       "number": "1",

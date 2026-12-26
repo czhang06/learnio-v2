@@ -1,6 +1,6 @@
 # MIT OpenCourseWare exams
 
-Past exams from six MIT courses, used to seed the demo and as the source of the
+Past exams from thirteen MIT courses, used to seed the demo and as the source of the
 ingestion test set. Download or refresh them with `python bench/fetch_ocw.py`;
 `manifest.json` lists every file and the OCW resource it came from.
 
@@ -13,14 +13,24 @@ ingestion test set. Download or refresh them with `python bench/fetch_ocw.py`;
 | 6.042J Mathematics for Computer Science | Fall 2010 | Tom Leighton, Marten van Dijk | midterm, practice midterm, finals 2004–2010 | 12 problem sets, 23 recitations |
 | 6.041 Probabilistic Systems Analysis and Applied Probability | Fall 2010 | John Tsitsiklis | quizzes and finals, 2008–2010 | 11 problem sets, 11 tutorials, 24 recitations |
 | 6.034 Artificial Intelligence | Fall 2010 | Patrick Winston | quizzes and finals, 2008–2010 | |
+| 6.004 Computation Structures | Spring 2009 | Steve Ward | quizzes 1, 2 and 5 | 21 tutorial problem sheets |
+| 6.005 Software Construction | Spring 2016 | Max Goldman, Robert Miller | 2 quizzes | |
+| 6.035 Computer Language Engineering | Spring 2010, Fall 2005 | Martin Rinard, Saman Amarasinghe | quizzes 1 and 2, 2009 quiz 3, 2005 practice quizzes 1–2 | |
+| 6.828 Operating System Engineering | Fall 2012 | Frans Kaashoek | quizzes 2008–2012 | |
+| 6.830 Database Systems | Fall 2010 | Samuel Madden, Robert Morris, Michael Stonebraker, Carlo Curino | 2 quizzes | 3 problem sets |
+| 6.858 Computer Systems Security | Fall 2014 | Nickolai Zeldovich | quizzes 2009–2014 | |
+| 6.867 Machine Learning | Fall 2006 | Tommi Jaakkola | midterms and finals, 2001–2004 | 5 problem sets |
 
 Exams are in each course folder and practice material in its `practice/`
 subfolder. Solutions are not included. The 2010 and 2011 runs of 18.06 are
-seeded as one course.
+seeded as one course, as are the 2010 and 2005 runs of 6.035. A few files
+these courses offer are left out because their text comes out unreadable or
+splits wrongly: 6.004 quiz 3 (two-column layout) and 6.035's 2006 quiz 2 and
+2005 practice quiz 3 (fonts that do not map to real characters).
 
 ## Loading the demo
 
-`bench/seed_demo.py` creates the six courses (with the topics listed in
+`bench/seed_demo.py` creates the courses (with the topics listed in
 `manifest.json`) and uploads every PDF through the API, waiting for each to
 finish ingestion:
 
@@ -29,9 +39,11 @@ python bench/seed_demo.py --api http://localhost:8000 --dry-run      # what woul
 LEARNIO_ADMIN_KEY=... python bench/seed_demo.py --api https://learnio-api.onrender.com
 ```
 
-A full local run loads 185 of the 188 PDFs and 737 questions in about three
-minutes. The two 2011 18.06 files with unreadable fonts and 6.041 recitation 22
-(one unnumbered problem) fail with an explanation.
+A full local run loads 256 of the 258 PDFs and about 1,258 questions: 664
+from the original six courses (186 of 188 PDFs) and 594 from the seven added
+in December 2026 (all 70 PDFs). The two 2011 18.06 files with unreadable fonts
+fail with an explanation. These figures were re-measured from the segmenter's
+output, with questions repeated within a course counted once, as the API does.
 
 ## License
 

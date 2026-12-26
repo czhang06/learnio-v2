@@ -1,6 +1,9 @@
 {
   "pdf": "6-046j-design-and-analysis-of-algorithms-spring-2015/final.pdf",
   "notes": "",
+  "running_headers": [
+    "6.046J/18.410J Final Exam Name"
+  ],
   "questions": [
     {
       "number": "1",

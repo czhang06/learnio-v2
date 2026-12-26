@@ -11,8 +11,24 @@ What they cover:
   menu, the wordmark, 404s, and that visitors are not offered uploads.
 - `account.spec.ts`: sign-in and its errors, following and unfollowing, and
   the saved-questions view.
-- `accessibility.spec.ts`: axe (WCAG 2.2 AA and best practices) on every page,
-  in light and dark mode.
+- `practice.spec.ts`: a practice exam from start to finish (generate, mark,
+  clear a mark, hand in, results by topic, retry the misses, reopen from the
+  history), a visitor's unmarked exam, exams on one topic, and that an exam
+  stays with its course.
+- `course.spec.ts`: the MIT 18.06 pages: questions as printed images with a
+  text version, Show more to the end of the course, arrow keys through the
+  topics, topic links, and an unknown topic.
+- `upload.spec.ts`: unlocking uploads with the admin key (a wrong key, then
+  the right one), turning away a file that is not a PDF, and uploading a PDF.
+  It reads the key from `ADMIN_KEY` (or `E2E_ADMIN_KEY`) and is skipped
+  without it. The PDF is one the seed already loaded, so the bank does not
+  change.
+- `keyboard.spec.ts`: the skip link, tab order with a visible focus indicator
+  on every stop, the topic filter as one tab stop, the Courses menu, signing
+  in, a whole practice exam with the keyboard alone, and that the Courses
+  menu closes when Tab moves focus out of it.
+- `accessibility.spec.ts`: axe (WCAG 2.2 AA and best practices) on every page
+  of both courses and on a marked, handed-in exam, in light and dark mode.
 - `phone.spec.ts`: the Courses menu and sideways scrolling on a phone.
 
 ## Running them locally
@@ -42,8 +58,10 @@ What they cover:
    cd web
    NEXT_PUBLIC_API_URL=http://localhost:8125 AUTH_API_SECRET=<same as the API> \
    AUTH_DEV_LOGIN=1 NEXTAUTH_SECRET=<anything> NEXTAUTH_URL=http://localhost:3100 \
-     npm run e2e
+   ADMIN_KEY=e2e-admin-key npm run e2e
    ```
+
+   `ADMIN_KEY` here is only read by `upload.spec.ts`, to unlock uploads.
 
 Each test signs in as a new test account, so tests do not share follows,
 saved questions or marks, and they can run in parallel.

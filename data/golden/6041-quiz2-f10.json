@@ -2,6 +2,11 @@
   "pdf": "6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/quiz2-f10.pdf",
   "split": "heldout",
   "notes": "Two problems with numbered parts, then each problem repeated for answers: the copy is not new questions.",
+  "running_headers": [
+    "Massachusetts Institute of Technology",
+    "Department of Electrical Engineering & Computer Science",
+    "(Fall 2010)"
+  ],
   "questions": [
     {
       "number": "1",

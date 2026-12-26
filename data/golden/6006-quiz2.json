@@ -2,6 +2,9 @@
   "pdf": "6-006-introduction-to-algorithms-spring-2020/quiz2.pdf",
   "split": "heldout",
   "notes": "Problem 1 (write your name) is not a question.",
+  "running_headers": [
+    "6.006 Quiz 2 Name"
+  ],
   "questions": [
     {
       "number": "2",

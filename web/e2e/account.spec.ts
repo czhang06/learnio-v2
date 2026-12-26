@@ -56,10 +56,16 @@ test("saved questions have their own view, kept in the URL", async ({
 }) => {
   await page.goto("/c/MIT-6.006");
   await signIn(page);
+  // Wait for the save to reach the server: the Saved view reads it back.
+  const stored = page.waitForResponse(
+    (r) =>
+      r.request().method() === "PUT" && /\/api\/me\/saved\/\d+$/.test(r.url()),
+  );
   await page
     .getByRole("button", { name: /Save for later/ })
     .first()
     .click();
+  expect((await stored).status()).toBe(204);
   const saved = page.getByRole("radio", { name: "Saved" });
   await saved.click();
   await page.waitForURL(/saved=1/);

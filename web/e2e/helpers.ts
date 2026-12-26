@@ -21,12 +21,20 @@ export async function signIn(
   return name;
 }
 
+/** The browser abandons a view transition when another navigation starts
+ * before it finishes (going back quickly, say) and reports it as an error.
+ * Nothing breaks, so it is not counted. */
+const HARMLESS = [/Transition was skipped/];
+
 /** Collect uncaught errors and console errors on a page. */
 export function watchErrors(page: Page): string[] {
   const errors: string[] = [];
-  page.on("pageerror", (e) => errors.push(String(e)));
+  const add = (text: string) => {
+    if (!HARMLESS.some((re) => re.test(text))) errors.push(text);
+  };
+  page.on("pageerror", (e) => add(String(e)));
   page.on("console", (m) => {
-    if (m.type() === "error") errors.push(m.text());
+    if (m.type() === "error") add(m.text());
   });
   return errors;
 }

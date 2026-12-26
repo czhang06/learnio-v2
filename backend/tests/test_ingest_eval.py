@@ -41,6 +41,7 @@ def labelled(request):
         assert end >= 0, f"question {q['number']}: end phrase not found after its start"
         pos = end + len(norm(q["end"]))
         pieces.append(text[start:pos])
+    request.node.running_headers = doc.get("running_headers", [])
     return doc["questions"], pieces
 
 
@@ -48,6 +49,19 @@ def test_exact_labels_score_perfectly(labelled):
     questions, pieces = labelled
     r = ingest_eval.score("doc", questions, pieces)
     assert (r.correct, r.predicted, r.extra) == (len(questions), len(questions), 0), r
+
+
+def test_a_running_header_left_in_a_question_is_caught(labelled, request):
+    questions, pieces = labelled
+    headers = request.node.running_headers
+    if not headers:
+        pytest.skip("no running headers listed")
+    for header in headers:  # the raw slices still hold the headers printed mid-question
+        pieces = [p.replace(norm(header), "") for p in pieces]
+    r = ingest_eval.score("doc", questions, pieces, headers=headers)
+    assert (r.correct, r.header) == (len(questions), []), "a label phrase includes a running header"
+    r = ingest_eval.score("doc", questions, [pieces[0] + " " + headers[0] + " 2", *pieces[1:]], headers=headers)
+    assert (r.correct, r.header, r.extra) == (len(questions) - 1, [questions[0]["number"]], 0)
 
 
 def test_merged_questions_are_caught(labelled):

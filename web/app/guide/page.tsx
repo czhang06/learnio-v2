@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Link } from "next-view-transitions";
+import SkipLink from "@/components/SkipLink";
 
 export const metadata: Metadata = {
   title: "How LearnIO works",
@@ -44,6 +45,16 @@ const STEPS = [
       </>
     ),
   },
+  {
+    title: "Mark how each one went",
+    body: (
+      <>
+        Signed in, each question on the exam gets Got it, Missed it and Skipped. Hand it in to see your results by
+        topic; your next exams in that course lean toward the topics you missed. Signing in also lets you follow
+        courses and save questions for later.
+      </>
+    ),
+  },
 ];
 
 const HEADINGS = ["1.", "2)", "Question 3", "4 (10 marks)"];
@@ -51,6 +62,7 @@ const HEADINGS = ["1.", "2)", "Question 3", "4 (10 marks)"];
 export default function Guide() {
   return (
     <>
+      <SkipLink bank={false} />
       <header className="topbar">
         <div className="topbar-inner">
           <Link href="/" className="wordmark">
@@ -63,7 +75,7 @@ export default function Guide() {
         </div>
       </header>
 
-      <main className="main guide">
+      <main className="main guide" id="main" tabIndex={-1}>
         <h1 className="guide-title">How it works</h1>
         <p className="guide-lede">
           LearnIO turns a course&apos;s past exams into a question bank you can browse by topic, then draws practice
