@@ -35,7 +35,7 @@ _LEADING_MARKS = (
 #   - "Question 1", "Problem 2:", "Problem 3-1."           (keyword)
 #   - "1 Team Problem:"                                     (number, then keyword)
 #   - "1." / "2)" / "3:"                                    (number with separator)
-#   - "4 (10 marks)"                                        (number, then mark count)
+#   - "4 (10 marks)", "1 (4+7=11 pts.)"                     (number, then mark count)
 #   - "G1† ."                                               (dagger-marked extra problem)
 #   - "2 Double Sums"                                       (number and a short title line)
 # Any of these may follow a bullet ("• Question 1.").
@@ -45,7 +45,7 @@ _HEADING = re.compile(
     r"|(?:question|problem)\s*(?P<kw>\d{1,3})(?:-(?P<kwsub>\d{1,3}))?\b[ \t]*[\.\):]?"
     r"|(?P<named>\d{1,3})[ \t]+(?:[a-z]+[ \t]+)?(?:question|problem)\b[ \t]*:?"
     r"|(?P<dot>\d{1,3})[\.\):](?=\s)"
-    r"|(?P<pts>\d{1,3})(?=[ \t]*[\(\[][ \t]*\d+[ \t]*(?:marks?|points?|pts?)\b)"
+    r"|(?P<pts>\d{1,3})(?=[ \t]*[\(\[][ \t]*\d+(?:[ \t]*\+[ \t]*\d+)*(?:[ \t]*=[ \t]*\d+)?[ \t]*(?:marks?|points?|pts?)\b)"
     r"|(?P<extra>[A-Z]\d{1,2})[ \t]*†[ \t]*[\.\):]"
     # A title: capitalized, short, alone on its line, not ending in a number
     # (which would make it a table row such as "1 True or False 40 10").

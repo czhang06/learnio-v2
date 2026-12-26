@@ -554,3 +554,9 @@ def test_credit_lines_are_removed_from_question_text():
         f"2. {LONG_B}\nTextbook problems are courtesy of Athena Scientific, and are used with permission.\n"
     )
     assert segmenter.split_questions(raw) == [f"{LONG_A}\n\nFigure 1", LONG_B]
+
+
+def test_split_mark_counts_after_the_number():
+    # 18.06 exams total a question's parts in its heading: "1 (4+7=11 pts.)".
+    raw = f"1 (4+7=11 pts.) {LONG_A}\n2 (5 + 5 + 6 = 16 pts.) {LONG_B}\n3 (12 pts.) {LONG_C}\n"
+    assert segmenter.split_questions(raw) == [f"(4+7=11 pts.) {LONG_A}", f"(5 + 5 + 6 = 16 pts.) {LONG_B}", f"(12 pts.) {LONG_C}"]

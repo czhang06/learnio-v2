@@ -1,0 +1,26 @@
+{
+  "pdf": "18-06sc-linear-algebra-fall-2011/exam2.pdf",
+  "notes": "Four problems headed \"1 (24 pts.)\"; problem 3 totals its parts in the heading, \"3 (9 + 12 + 9 pts.)\". The old segmenter did not see that heading, so problems 2, 3 and 4 came back as one question. Matrices extract as scrambled text, so end phrases come from the prose before them.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Suppose q1, q2, q3 are orthonormal vectors in R3",
+      "end": "(c) det q1 q2 q3 times det q2 q3 q1"
+    },
+    {
+      "number": "2",
+      "start": "Suppose we take measurements at the 21 equally spaced times",
+      "end": "Find a nonzero vector perpendicular to that subspace."
+    },
+    {
+      "number": "3",
+      "start": "The Gram-Schmidt method produces orthonormal vectors q1, q2, q3",
+      "end": "Which of these (if any) is the new Gram-Schmidt vector q4"
+    },
+    {
+      "number": "4",
+      "start": "Suppose a 4 by 4 matrix has the same entry \u00d7 throughout its first row and column.",
+      "end": "Which values of \u00d7 give det A = 0 ?"
+    }
+  ]
+}
