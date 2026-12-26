@@ -6,9 +6,9 @@ The Phase 2 target is **precision and recall of at least 95%**.
 
 ## Test set
 
-44 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering the six original demo courses and five of the seven core CS courses added in December 2026, and holding 291 questions, in two parts:
+47 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering the six original demo courses and five of the seven core CS courses added in December 2026, and holding 306 questions, in two parts:
 
-- **dev**: 25 documents, 119 questions. These were used while developing the segmenter: 16 exams and quizzes, and 9 practice sheets (a quiz review, a problem set, six recitations and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst. Four 6.042 recitations (7, 15, 16 and 17) were added after a layout the first 24 did not cover was found on the live site: see "Titled problems with numbered parts" below. Four more (6.041 recitation 22, 6.034 quiz 1 2010 and quiz 2 2009, and 18.06 exam 2 Fall 2011) were added with the rules in "Headers, single-problem sheets and a corpus sweep". Three more (6.828 quiz 2 2010, 6.858 quiz 1 2010, 6.830 quiz 1) were added with "Section setup, course feedback and other systems-quiz fixes". Five more (6.858 quiz 1 2011, 6.035 quiz 3 2009, 6.830 problem set 2, 6.035 practice quiz 1, 6.867 final 2003) were added with "Shared setup, lead-ins and a second sweep". In all, 33 documents and 224 questions.
+- **dev**: 36 documents, 239 questions. These were used while developing the segmenter. The first 25 (119 questions) are 16 exams and quizzes and 9 practice sheets (a quiz review, a problem set, six recitations and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst. Four 6.042 recitations (7, 15, 16 and 17) were added after a layout the first 24 did not cover was found on the live site: see "Titled problems with numbered parts" below. Four more (6.041 recitation 22, 6.034 quiz 1 2010 and quiz 2 2009, and 18.06 exam 2 Fall 2011) were added with the rules in "Headers, single-problem sheets and a corpus sweep". Three more (6.828 quiz 2 2010, 6.858 quiz 1 2010, 6.830 quiz 1) were added with "Section setup, course feedback and other systems-quiz fixes". Five more (6.858 quiz 1 2011, 6.035 quiz 3 2009, 6.830 problem set 2, 6.035 practice quiz 1, 6.867 final 2003) were added with "Shared setup, lead-ins and a second sweep". In all, 33 documents and 224 questions.
 - **heldout**: 11 documents, 67 questions. These were labelled before the rules they test were written and scored without tuning on their output. The first 7 (31 questions) date from the heading-chain segmenter; 6.828 quiz 1 2011, 6.858 quiz 2 2012 and 6.004 quiz 1 (25 questions) were added with the section-setup rules, and 6.858 quiz 1 2012 (11 questions) with the shared-setup rules. Each file has `"split": "heldout"`.
 
 Each `data/golden/<name>.json` names its PDF and lists the questions, each by a phrase from its first lines and one from its last lines. A file may also list `running_headers`, text printed at the top or bottom of its pages ("Recitation 15 4", "6.006 Quiz 1 Name"). The labelling rules:
@@ -21,11 +21,11 @@ Each `data/golden/<name>.json` names its PDF and lists the questions, each by a 
 - Course-feedback items ("What is the best aspect of 6.828?") are not questions.
 - Matrices and diagrams extract as scrambled text, so phrases are taken from readable text only.
 
-The 2011 18.06 exam 3 and final are left out. Their fonts have no character mapping, so they extract as gibberish (2 of the 258 OCW files). They need OCR or the LLM fallback, not a better segmenter. Two 6.035 files left out of the manifest for the same reason are flagged the same way.
+Three files have fonts with no character mapping, so their text layer extracts as gibberish: the 2011 18.06 exam 3 and final, and 6.035 practice quiz 3. Their golden files say `"ocr": true` and are scored through the OCR fallback; labels were still taken from the page images, with phrases that avoid maths. Without Tesseract installed, `bench/ingest_eval.py` and the label tests skip them and say so.
 
 ## Scoring
 
-`bench/ingest_eval.py` runs the same extraction and segmentation as the ingestion worker. A returned question is **right** when it contains one labelled question's start and end phrases and no other labelled question's start. Each labelled question can be matched once. From that:
+`bench/ingest_eval.py` runs the same extraction (OCR fallback included) and segmentation as the ingestion worker. A returned question is **right** when it contains one labelled question's start and end phrases and no other labelled question's start. Each labelled question can be matched once. From that:
 
 - **precision** = right / returned
 - **recall** = right / labelled
@@ -61,6 +61,9 @@ Merged questions, questions cut in two, repeated copies and cover pages taken fo
 | ... on the 3 files given context labels only | dev 1, heldout 2 | 30 | 20 | 66.7% | 66.7% | 66.7% | 0 / 3 |
 | + shared setup, lead-ins, marks lines, answer keys, page-opening headings | dev (33) | 224 | 224 | 100% | 100% | 100% | 33 / 33 |
 | + shared setup, lead-ins, marks lines, answer keys, page-opening headings | heldout (11) | 67 | 67 | 100% | 100% | 100% | 11 / 11 |
+| OCR fallback, before (unreadable files rejected) | dev (3 OCR files) | 0 | 0 | 0% | 0% | 0% | 0 / 3 |
+| + OCR fallback | dev (31) | 172 | 172 | 100% | 100% | 100% | 31 / 31 |
+| + OCR fallback | heldout (10) | 56 | 56 | 100% | 100% | 100% | 10 / 10 |
 
 The baseline was not scored on the held-out set, which was labelled later. Per-document results are in `bench/results/ingest/` (`shared-setup.json` is the current version; `before-shared-setup.json` scores the previous segmenter on the same 44 labels; `section-setup.json`, `before-section-setup.json`, `running-headers.json` and `before-running-headers.json` are earlier rounds').
 
@@ -85,7 +88,7 @@ After the main run, a later run of the same style is handled in one of two ways:
 - A run that repeats earlier questions (answer pages), has almost no text or says "tear off", or starts after back matter such as a tear-off sheet, ends the question before it.
 - Any other run is kept as a further section.
 
-Separately, ingestion now rejects PDFs whose extracted text is gibberish (fonts with no character map) with an error asking for another copy, instead of storing nonsense. The two 2011 18.06 files are the only ones in the OCW set it flags.
+Separately, ingestion now rejects PDFs whose extracted text is gibberish (fonts with no character map) with an error asking for another copy, instead of storing nonsense. The two 2011 18.06 files are the only ones in the OCW set it flags. (Such files are now read by OCR first: see "OCR fallback for unreadable text".)
 
 ### Titled problems with numbered parts
 
@@ -181,11 +184,34 @@ Three more general defects were found and fixed:
 - Answer keys: 6.035 practice quiz 1 (22 to 12).
 - Problem headings and name items: 6.867 final 2003 (1 to 4).
 
+### OCR fallback for unreadable text
+
+Three OCW files have fonts with no character map, so their text layer is symbol soup and they were rejected with "can't be read ... would need OCR": the 2011 18.06 exam 3 and final, and 6.035 practice quiz 3 (Fall 2005; it had been left out of the manifest). Following the research agent's recommendation, ingestion now reads such files by OCR.
+
+**Method.** When `looks_unreadable` fires on the text layer, or the text layer is nearly empty (under 20 non-space characters a page, which catches scans), each page is rendered at 200 dpi and read by the Tesseract that PyMuPDF has compiled in (`pdf_extract.extract_layout(data, ocr=...)`, the same steps as PyMuPDF's `get_textpage_ocr(full=True)` with the intermediate PDF compressed). The OCR text page has the same structure as a normal one, with its boxes scaled back to the PDF's coordinates, so the row builder, the segmenter and image cropping run unchanged, and the question images are cropped from the real PDF. If the OCR text is still gibberish the upload fails with a message saying so. Documents read by OCR get `ocr_used = true` (migration 0009), shown in the document API, so they can be found for review.
+
+- PyMuPDF only needs Tesseract's trained model: the Docker image installs Debian's `tesseract-ocr-eng` (4 MB of data, no tesseract program or libraries) and sets `TESSDATA_PREFIX`. Built here, the image grew from 898 MB to 905 MB (+6.6 MB).
+- Settings: `OCR_ENABLED` (unset: on when the model is installed, off otherwise; off keeps the old "would need OCR" error), `OCR_DPI` (200), `OCR_MAX_PAGES` (30; longer PDFs that need OCR are refused with a message), `OCR_TIMEOUT_SECONDS` (420, inside the worker's 600 s job timeout).
+- OCR runs in a child process (`app/ingest/ocr.py`) at lower CPU priority. PyMuPDF holds the GIL while Tesseract reads a page: run in the worker thread, it stalled the API for up to 0.78 s per page on this 4-CPU machine, which would be several seconds on 0.1 CPU. With the child process, `/api/health` stayed under 40 ms throughout an OCR run, and the child's memory is returned when it exits.
+
+**Cost**, measured on this machine (4 CPUs) with `/usr/bin/time -v` on the child process alone (`python -m app.ingest.ocr`), which starts at 53 MB:
+
+| File | Pages | 150 dpi | 200 dpi (default) | 300 dpi |
+|---|---:|---|---|---|
+| 18.06 F11 exam 3 | 4 | 88 MB, 0.5 s/page | 101 MB, 0.7 s/page | 144 MB, 0.7 s/page |
+| 18.06 F11 final | 10 | 89 MB, 0.5 s/page | 103 MB, 0.55–0.7 s/page | 145 MB, 0.7 s/page |
+| 6.035 practice quiz 3 | 10 | 89 MB, 0.4 s/page | 103 MB, 0.5 s/page | 144 MB, 0.5 s/page |
+| 6.035 quiz 2 2006 | 12 | 97 MB, 0.9 s/page | 107 MB, 1.0 s/page | 150 MB, 1.2 s/page |
+
+Seconds are CPU seconds (user time), single-threaded; repeated runs of the final varied from 5.4 to 7.3 s on the shared machine. All three dpi settings score 100% on the OCR golden files; 200 dpi is kept for a margin on smaller print. In the built image limited to `--memory 512m --cpus 0.1` (Render free), exam 3 took 31 s and the final 67 s, about 7 s a page, with the child at 109 MB. A local API serving an OCR upload of the final idled at 135 MB and peaked at 198 MB (when cropping question images, after OCR), with the OCR child at up to 105 MB: 248 MB together at the worst moment.
+
+**Results.** On the golden files: 18.06 exam 3 3 of 3, final 9 of 9, 6.035 practice quiz 3 3 of 3, from 0 of 15 (all three were rejected). Across the corpus with OCR on, only these three files take the OCR path (the scan test fires on none of the text PDFs), and a local load goes from 256 of 259 PDFs and 1,258 questions to 259 of 259 and 1,273. The other unreadable 6.035 file, quiz 2 from 2006, OCRs to all 14 of its questions but does not split cleanly: the setup page before question 11 ("We have added a new data type into Decaf called BIT...") ends question 10, the detachable copy of Figure 1 ends question 14, and its "Initials: ... Page N of 11" header is OCR'd inconsistently ("of11"), so it stays in three questions. It stays out of the manifest.
+
 ### Remaining gaps
 
 - **Doubled page numbers.** The 2011 18.06 exams 1 and 2 print two pages per sheet, so their page numbers (2, 4, 6, 8) do not keep step with the pages and stay.
 - **Lines out of order.** In 6.041 recitation 5 the extractor puts "1." beside a formula below part (a), so problem 1 starts at that formula and part (a) is lost to the cover text. In 6.041 recitation 20 problem 2 opens with a figure's labels. These need the extractor to order rows by more than their top edge.
-- **Unreadable PDFs** need OCR or the LLM fallback.
+- **OCR text is approximate.** Headings and prose come through, maths does not: marks such as "(6+3+2=11 pts.)" can read "(6+3+42=11 pts.)", and matrices are scrambled (as they are in text layers). The cropped question image is exact, so learners see the real question. Scans of handwriting or poor photocopies were not tested.
 - **Context that is not needed.** Some sections hold unrelated questions, so a scenario printed before one of them is shown as context for the rest of the section. In 6.828 quiz 2 2010 the "Short Paper Questions" 3 and 4 get the xsyncfs scenario. In 6.858 quiz 2 2014, question 5 (Tor relays) gets the fingerprinting scenario written for questions 3 and 4. The context is labelled as shared setup, so it can be skimmed, but it costs image height. Telling which later questions use a scenario needs reading it, not layout.
 - **Long contexts.** A section's setups add up, so five contexts run past 3,000 characters (6.830 problem set 2 questions 7 to 9, 6.828 quiz 2 2010 questions 9 and 10). In the image the question keeps priority and the setup is scaled down to fit.
 - **Figures above a problem.** "The diagram above" (6.004 tutorial 16) and 6.035 quiz 3's CFG for questions 5 to 7 are pictures with no text, so the text view cannot show them. The question image does show the CFG, as context for questions 6 and 7.
@@ -202,6 +228,7 @@ Three more general defects were found and fixed:
 
 ```bash
 python bench/fetch_ocw.py                                         # PDFs, if not already in data/ocw/
+sudo apt-get install tesseract-ocr-eng                            # to score the files that need OCR
 python bench/ingest_eval.py -v                                    # table with each document's mistakes
 python bench/ingest_eval.py --json bench/results/ingest/<name>.json
 ```

@@ -21,12 +21,17 @@ nest for Questions 8 - 14"). Questions are shown one at a time, so a question
 counts as right only if each phrase is in its text or in the context shown
 above it.
 
+Files marked `"ocr": true` have an unreadable text layer and go through the
+worker's OCR fallback. Without Tesseract's English model installed
+(tesseract-ocr-eng) they are skipped, and the run says so.
+
     python bench/ingest_eval.py              # table + totals
     python bench/ingest_eval.py --json out   # also write results as JSON
     python bench/ingest_eval.py -v 6041      # show mistakes for matching files
 """
 
 import argparse
+import functools
 import json
 import re
 import sys
@@ -40,6 +45,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 warnings.filterwarnings("ignore", category=FutureWarning)  # PyMuPDF's fitz alias
 
 from app.ingest.pdf_extract import extract_layout, extract_text  # noqa: E402,F401
+from app.ingest.pipeline import IngestError, ocr_options, read_layout  # noqa: E402
 from app.ingest.segmenter import segment_questions  # noqa: E402
 
 GOLDEN = ROOT / "data" / "golden"
@@ -51,10 +57,32 @@ def norm(text: str) -> str:
 
 
 def segment(pdf: bytes) -> list[tuple[str, str]]:
-    """The segmentation under test, the same steps the ingestion worker runs:
-    (text, context shown above it) for each question."""
-    layout = extract_layout(pdf)
+    """The segmentation under test, the same steps the ingestion worker runs,
+    OCR fallback included: (text, context shown above it) for each question.
+    A PDF the worker would reject yields nothing."""
+    try:
+        layout, _ = read_layout(pdf)
+    except IngestError:
+        return []
     return [(q.text, q.context) for q in segment_questions(layout.text, [line.page for line in layout.lines])]
+
+
+OCR_MISSING = "Tesseract's English model is not installed (apt install tesseract-ocr-eng, or set TESSDATA_PREFIX)"
+
+
+def needs_missing_ocr(doc: dict) -> bool:
+    """A golden file that can only be read by OCR, on a machine without it."""
+    return bool(doc.get("ocr")) and ocr_options() is None
+
+
+@functools.cache
+def document_text(pdf: str, ocr: bool = False) -> str:
+    """A golden file's PDF text, as labels are matched against: by OCR for
+    files marked `"ocr": true`, from the text layer otherwise."""
+    data = (PDFS / pdf).read_bytes()
+    if not ocr:
+        return extract_text(data)
+    return extract_layout(data, ocr_options()).text
 
 
 @dataclass
@@ -131,12 +159,18 @@ def score(
     return result
 
 
-def run(pattern: str = "") -> list[DocResult]:
+def run(pattern: str = "", skipped: list[str] | None = None) -> list[DocResult]:
+    """Score every golden file whose name contains `pattern`. Files that need
+    OCR on a machine without it are left out and named in `skipped`."""
     results = []
     for path in sorted(GOLDEN.glob("*.json")):
         if pattern not in path.stem:
             continue
         doc = json.loads(path.read_text())
+        if needs_missing_ocr(doc):
+            if skipped is not None:
+                skipped.append(path.stem)
+            continue
         found = segment((PDFS / doc["pdf"]).read_bytes())
         pieces, contexts = [text for text, _ in found], [context for _, context in found]
         results.append(
@@ -178,7 +212,8 @@ def main() -> None:
     parser.add_argument("-v", "--verbose", action="store_true", help="list merged, cut and missed questions")
     args = parser.parse_args()
 
-    results = run(args.pattern)
+    skipped: list[str] = []
+    results = run(args.pattern, skipped)
     print(f"{'document':<20} {'gold':>4} {'found':>5} {'right':>5} {'prec':>5} {'recall':>6}  problems")
     for r in sorted(results, key=lambda r: (r.split != "dev", r.name)):
         problems = []
@@ -208,6 +243,8 @@ def main() -> None:
             f"{t['correct']} right. precision {t['precision']:.1%}, recall {t['recall']:.1%}, F1 {t['f1']:.1%}; "
             f"{t['documents_all_correct']} documents fully right."
         )
+    if skipped:
+        print(f"\nskipped {len(skipped)} documents that need OCR ({', '.join(skipped)}): {OCR_MISSING}.")
     if args.json:
         Path(args.json).write_text(
             json.dumps({"totals": by_split, "documents": [asdict(r) for r in results]}, indent=2) + "\n"

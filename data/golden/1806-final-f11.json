@@ -1,0 +1,52 @@
+{
+  "pdf": "18-06sc-linear-algebra-fall-2011/final.pdf",
+  "ocr": true,
+  "notes": "Fonts with no character map: the text layer is gibberish, so this file is scored through the OCR fallback (bench/ingest_eval.py skips it when Tesseract is not installed). Nine problems, one a page, each heading totalling its parts, \"1 (4+7=11 pts.)\"; the last page is the OCW licence page. Labelled from the page images; phrases avoid maths, which OCR reads loosely.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Suppose A is 3 by 4, and",
+      "end": "find those bases."
+    },
+    {
+      "number": "2",
+      "start": "Find the inverse of a 3 by 3 upper triangular matrix",
+      "end": "the Singular Value Decomposition"
+    },
+    {
+      "number": "3",
+      "start": "are any matrices with the same number of rows",
+      "end": "what are the dimensions of these nullspaces"
+    },
+    {
+      "number": "4",
+      "start": "Suppose A is a 5 by 3 matrix",
+      "end": "is NOT a 2-sided"
+    },
+    {
+      "number": "5",
+      "start": "is 3 by 3 symmetric positive definite",
+      "end": "is a maximum"
+    },
+    {
+      "number": "6",
+      "start": "Find a linear combination",
+      "end": "the plane spanned by"
+    },
+    {
+      "number": "7",
+      "start": "Find the eigenvalues of",
+      "end": "Find the determinants of"
+    },
+    {
+      "number": "8",
+      "start": "Suppose a rectangular matrix",
+      "end": "onto the column space"
+    },
+    {
+      "number": "9",
+      "start": "This question is about the matrices with",
+      "end": "For 1 point, find"
+    }
+  ]
+}

@@ -38,9 +38,11 @@ def labelled(request):
     The setup each question lists as `context` must be printed before it; it
     is kept on the request as the context shown with each piece."""
     doc = json.loads(request.param.read_text())
+    if ingest_eval.needs_missing_ocr(doc):
+        pytest.skip(f"needs OCR: {ingest_eval.OCR_MISSING}")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FutureWarning)
-        text = norm(ingest_eval.extract_text((ingest_eval.PDFS / doc["pdf"]).read_bytes()))
+        text = norm(ingest_eval.document_text(doc["pdf"], bool(doc.get("ocr"))))
     pieces, contexts, pos = [], [], 0
     for q in doc["questions"]:
         start = text.find(norm(q["start"]), pos)

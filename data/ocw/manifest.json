@@ -483,7 +483,8 @@
       "instructors": "Martin Rinard, Saman Amarasinghe",
       "exams": {
         "practice-quiz1": "practice_quiz1",
-        "practice-quiz2": "practice_quiz2"
+        "practice-quiz2": "practice_quiz2",
+        "practice-quiz3": "practice_quiz3"
       },
       "practice": {},
       "topics": [

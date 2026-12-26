@@ -8,6 +8,7 @@ class DocumentOut(BaseModel):
     status: str  # queued | processing | needs_review | published | failed
     question_count: int
     error: str | None = None
+    ocr_used: bool = False  # text read by OCR: the PDF's own text layer was unreadable
 
 
 class DraftOut(BaseModel):

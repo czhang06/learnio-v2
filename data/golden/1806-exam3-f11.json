@@ -1,0 +1,22 @@
+{
+  "pdf": "18-06sc-linear-algebra-fall-2011/exam3.pdf",
+  "ocr": true,
+  "notes": "Fonts with no character map: the text layer is gibberish, so this file is scored through the OCR fallback (bench/ingest_eval.py skips it when Tesseract is not installed). Three problems headed \"1 (34 pts.)\"; the last page is the OCW licence page. Labelled from the page images; phrases avoid maths, which OCR reads loosely.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "If a square matrix A has all n of its singular values equal to 1",
+      "end": "(Separate question for B and C)"
+    },
+    {
+      "number": "2",
+      "start": "Find three eigenvalues of A, and an eigenvector matrix",
+      "end": "have the same eigenvectors as A"
+    },
+    {
+      "number": "3",
+      "start": "Suppose the n by n matrix A has n orthonormal eigenvectors",
+      "end": "answer part (b)."
+    }
+  ]
+}
