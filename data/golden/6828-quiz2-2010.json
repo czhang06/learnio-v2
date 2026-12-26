@@ -1,0 +1,69 @@
+{
+  "pdf": "6-828-operating-system-engineering-fall-2012/quiz2-2010.pdf",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions.",
+  "running_headers": [
+    "Name:"
+  ],
+  "questions": [
+    {
+      "number": "1",
+      "start": "You are using an xsyncfs file system",
+      "end": "xyzzy contains onetwo"
+    },
+    {
+      "number": "2",
+      "start": "Suppose now that you delete xyzzy",
+      "end": "xyzzy contains onetwo"
+    },
+    {
+      "number": "3",
+      "start": "A Comparison of Software and Hardware Techniques for x86 Virtualization",
+      "end": "present or writable bits differ."
+    },
+    {
+      "number": "4",
+      "start": "Mark each of the following statements according to whether it accurately",
+      "end": "observe the contents of a child space’s memory at any time."
+    },
+    {
+      "number": "5",
+      "start": "After taking 6.828, Ben is fascinated with concurrency",
+      "end": "give an example of a non-benign race in Ben’s code."
+    },
+    {
+      "number": "6",
+      "start": "Ben decides to make the implementation correct using a read-write lock",
+      "end": "than if Ben had used a regular spin lock?"
+    },
+    {
+      "number": "7",
+      "start": "Ben observes that even with a read/write lock",
+      "end": "run slower than 48 concurrent search’s. Explain briefly why."
+    },
+    {
+      "number": "8",
+      "start": "Inspired by the RCU paper",
+      "end": "what might go wrong if RCU didn’t delay free operations."
+    },
+    {
+      "number": "9",
+      "start": "Complete pseudocode for the RCU garbage collector",
+      "end": "can safely be freed (use free to free the individual elements)."
+    },
+    {
+      "number": "10",
+      "start": "Consider the following two variations on thread2",
+      "end": "or somewhere between? Explain briefly."
+    },
+    {
+      "number": "11",
+      "start": "Late one night, Ben Bitdiddle is tooling away at his E100",
+      "end": "Give an example of a problem that Ben’s addition prevents."
+    },
+    {
+      "number": "12",
+      "start": "Ben again tests his code using the echo server",
+      "end": "Give an example of a problem that Alyssa’s addition fixes."
+    }
+  ]
+}
