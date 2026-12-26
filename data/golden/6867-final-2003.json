@@ -1,0 +1,29 @@
+{
+  "pdf": "6-867-machine-learning-fall-2006/final-2003.pdf",
+  "running_headers": [
+    "Cite as: Tommi Jaakkola, course materials for 6.867 Machine Learning"
+  ],
+  "notes": "Problem 1 asks for the student's name and a self-assessed grade, a \"write your name\" item, so it is not a question. Problems 2 to 5 each start a page with \"Problem N\" alone on its line; problem 4 runs over two pages. The last page repeats the figures (\"Additional set of figures\"); it may stay with problem 5.",
+  "questions": [
+    {
+      "number": "2",
+      "start": "Let F be a set of classifiers whose VC-dimension is 5",
+      "end": "whether the points are linearly separable or not"
+    },
+    {
+      "number": "3",
+      "start": "In the AdaBoost algorithm, the weights on all the",
+      "end": "calculations (estimates Iˆ(y; φi)). Briefly justify your answer."
+    },
+    {
+      "number": "4",
+      "start": "Figure 1: Time dependent observations.",
+      "end": "Which model would we choose? Provide a brief justification."
+    },
+    {
+      "number": "5",
+      "start": "Figure 2: Graphical models",
+      "end": "y for the class, and i for any selection of components."
+    }
+  ]
+}

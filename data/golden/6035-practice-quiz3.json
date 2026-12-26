@@ -1,0 +1,25 @@
+{
+  "pdf": "6-035-computer-language-engineering-sma-5502-fall-2005/practice-quiz3.pdf",
+  "ocr": true,
+  "notes": "Fonts with no character map (the 2004 quiz 3 offered as practice quiz 3): the text layer is gibberish, so this file is scored through the OCR fallback (bench/ingest_eval.py skips it when Tesseract is not installed). Three titled problems, \"1. Dominators [25 points]\", with lettered parts; the control-flow graphs for problems 1 and 2 are on the following pages, with their captions. Every page but the cover has a \"Name:\" line at the top. Labelled from the page images.",
+  "running_headers": [
+    "Name:"
+  ],
+  "questions": [
+    {
+      "number": "1",
+      "start": "Dominators [25 points]",
+      "end": "Control flow graph for problem 1."
+    },
+    {
+      "number": "2",
+      "start": "Loop Invariant Code Motion [25 points]",
+      "end": "Control flow graph for problem 2."
+    },
+    {
+      "number": "3",
+      "start": "Register Allocation [50 points]",
+      "end": "draw the new interference graph."
+    }
+  ]
+}

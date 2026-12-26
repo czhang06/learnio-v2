@@ -66,6 +66,22 @@ class Settings(BaseSettings):
     worker_idle_seconds: float = 6 * 60 * 60
     job_timeout_seconds: int = 600  # a job processing longer than this is claimed again
     max_attempts: int = 3
+    # OCR fallback for PDFs whose text can't be read (fonts with no character
+    # map, or scans with no text layer): pages are rendered and read by the
+    # Tesseract built into PyMuPDF, in a child process. Unset means on when
+    # Tesseract's model for `ocr_language` is installed (the Docker image has
+    # it; see TESSDATA_PREFIX there), off otherwise. Off, such PDFs fail with
+    # an explanation, as before.
+    ocr_enabled: bool | None = None
+    ocr_language: str = "eng"
+    # 200 dpi reads exam headings as well as 300 at two thirds of the memory
+    # (INGESTION.md, "OCR fallback").
+    ocr_dpi: int = 200
+    # About 0.5 CPU-seconds a page, so roughly 5 s a page on a 0.1-CPU host:
+    # 30 pages stays well inside job_timeout_seconds.
+    ocr_max_pages: int = 30
+    ocr_timeout_seconds: int = 420
+
     # Publish straight after ingestion instead of waiting in needs_review.
     # On until the admin review screen exists.
     auto_publish: bool = True

@@ -133,7 +133,7 @@ body {
 
   .course-nav {
     display: flex;
-    flex: 1;
+    flex: 0 1 auto;
     align-items: center;
     min-width: 0;
     height: 100%;
@@ -177,11 +177,32 @@ body {
     font-size: 0.9375rem;
     font-weight: 500;
   }
-  .topbar-link:hover {
+  .topbar-link:hover,
+  .topbar-link[aria-current] {
     color: var(--ink);
+  }
+  .topbar-link[aria-current] {
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--print);
+    text-decoration-thickness: 3px;
+    text-underline-offset: 0.5rem;
   }
   .narrow-only {
     display: none;
+  }
+
+  /* The account sits at the far end, anchored right: whatever fills it
+     (Sign in, or a name) never pushes the rest of the bar. While the session
+     loads it holds an invisible Sign in button's place. */
+  .account-slot {
+    display: flex;
+    flex: none;
+    align-items: center;
+    margin-left: auto;
+  }
+  .account-placeholder {
+    visibility: hidden;
   }
 
   .topbar-note {
@@ -542,8 +563,15 @@ body {
     display: grid;
     gap: 1.75rem;
   }
+  .filter-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    min-height: 2.25rem;
+    margin-bottom: 0.375rem;
+  }
   .filter-name {
-    margin-bottom: 0.5rem;
     font-size: 0.8125rem;
     font-weight: 600;
     color: var(--muted);
@@ -567,6 +595,42 @@ body {
     color: var(--accent-text);
     font-weight: 600;
   }
+  /* Saved only: its own toggle above the topics, not one of them. */
+  .saved-toggle {
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 0.375rem;
+    min-height: 2.25rem;
+    margin-left: auto;
+    padding: 0 0.5rem;
+    border: 1.5px solid var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 0.6875rem;
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+  .saved-toggle:hover {
+    border-color: var(--print);
+  }
+  .saved-toggle[aria-pressed="true"] {
+    border-color: var(--print);
+    background: var(--accent-wash);
+  }
+  .saved-toggle-star::before {
+    content: "\2606";
+    color: var(--print-text);
+    font-size: 1rem;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+  .saved-toggle[aria-pressed="true"] .saved-toggle-star::before {
+    content: "\2605";
+  }
+
   /* ---------- the question sheet ---------- */
 
   .question-marks {
@@ -574,6 +638,22 @@ body {
     margin: 0.125rem 0 0.5rem 1rem;
     font-size: 0.875rem;
     font-weight: 600;
+    color: var(--muted);
+  }
+
+  /* Setup a question shares with earlier ones, set apart above it. */
+  .question-context {
+    max-width: 46rem;
+    margin-bottom: 1rem;
+    padding-left: 0.875rem;
+    border-left: 3px solid var(--line-strong);
+  }
+  .question-context-label {
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
     color: var(--muted);
   }
 
@@ -634,11 +714,35 @@ body {
   .question-image:not([width]) {
     width: 100%;
   }
-  .question-as-text {
+  .question-image {
+    cursor: zoom-in;
+  }
+  /* Under the image: Show as text on the left, Enlarge on the right of the
+     same line. Enlarge is pinned there, so the text opens full width below. */
+  .question-tools {
+    position: relative;
     max-width: 46rem;
     margin-top: 0.75rem;
+  }
+  .question-as-text {
+    max-width: 46rem;
     font-size: 0.875rem;
     color: var(--muted);
+  }
+  .question-zoom {
+    position: absolute;
+    top: 0;
+    right: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.375rem;
+    color: var(--print-text);
+    font-size: 0.875rem;
+    font-weight: 600;
+    line-height: 1.55;
+  }
+  .question-zoom:hover {
+    color: var(--ink);
   }
   .question-as-text summary {
     cursor: pointer;
@@ -997,6 +1101,23 @@ body {
     line-height: 0.9;
     color: var(--accent);
   }
+  /* Two parts, each under a printed label: studying, then adding exams. */
+  .guide-part {
+    max-width: 48rem;
+    margin-top: 3rem;
+  }
+  .guide-part .guide-steps {
+    margin: 0.75rem 0 2.5rem;
+  }
+  .guide-part-heading {
+    margin-bottom: 0;
+    color: var(--print-text);
+    font-size: 0.75rem;
+    font-weight: 700;
+    font-stretch: 112%;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+  }
   .guide-step-title {
     margin-bottom: 0.375rem;
     font-size: 1.25rem;
@@ -1130,6 +1251,9 @@ body {
   .follow-button {
     margin-top: 1rem;
   }
+  .follow-placeholder {
+    visibility: hidden;
+  }
   .follow-button[aria-pressed="true"] {
     border-color: var(--accent);
     background: var(--accent-wash);
@@ -1235,6 +1359,23 @@ body {
     padding: 1.75rem clamp(1rem, 4vw, 3rem) 2rem;
     align-items: center;
   }
+  /* Asked before handing in with questions unmarked: the question in the
+     printed ink, the two ways on under it. */
+  .handin-confirm {
+    display: grid;
+    gap: 0.875rem;
+    padding-left: 0.875rem;
+    border-left: 3px solid var(--print);
+    animation: status-in 0.25s ease both;
+  }
+  .handin-confirm-text {
+    max-width: 36rem;
+    font-size: 1rem;
+    font-weight: 600;
+  }
+  .handin-confirm-text:focus {
+    outline: none;
+  }
   .results {
     margin-top: 2rem;
     padding: 1.5rem clamp(1rem, 3vw, 2rem);
@@ -1291,34 +1432,15 @@ body {
 /* ---------- narrow screens ---------- */
 
 @media (max-width: 52rem) {
-  /* Two rows on a phone: the wordmark, help, account and Add on top, and
-     the courses on a full-width row of their own underneath, so they get
-     the whole width instead of the gap left between the others. */
+  /* One row on a phone: the wordmark, the Courses menu (named for the
+     course you're on), Help, and the account at the far end. The course
+     links don't fit; every course is in the menu, followed ones first. */
   .topbar-inner {
-    flex-wrap: wrap;
-    gap: 0 0.75rem;
-    height: auto;
+    position: relative;
+    gap: 0.75rem;
   }
-  .wordmark {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    height: 3rem;
-  }
-  .course-nav {
-    order: 10;
-    flex: 0 0 100%;
-    height: 2.75rem;
-    margin: 0 -0.625rem;
-  }
-  /* Fade the right edge so a long course list reads as scrollable. */
   .course-list {
-    padding-right: 1.5rem;
-    mask-image: linear-gradient(
-      to right,
-      #000 calc(100% - 1.5rem),
-      transparent
-    );
+    display: none;
   }
   .wide-only {
     display: none;
@@ -1362,7 +1484,7 @@ body {
     white-space: nowrap;
   }
   .filters-loading {
-    height: 4.5rem;
+    height: 5.5rem;
   }
   .option[aria-checked="true"] {
     border-color: var(--accent);
@@ -2116,6 +2238,10 @@ body {
   .question-number {
     font-size: 2.5rem;
   }
+  .wordmark {
+    font-size: 0.8125rem;
+    letter-spacing: 0.12em;
+  }
 }
 @media print {
   .sheet::before {
@@ -2152,7 +2278,11 @@ body {
   border-color: var(--print);
 }
 .course-menu-button svg {
+  flex: none;
   transition: transform 0.2s var(--ease-out);
+}
+.course-menu-current {
+  display: none;
 }
 .course-menu-button[aria-expanded="true"] svg {
   transform: rotate(180deg);
@@ -2206,14 +2336,36 @@ body {
   font-size: 0.8125rem;
 }
 @media (max-width: 52rem) {
-  /* On a phone the menu drops below the whole course row, full width. */
-  .course-nav {
-    position: relative;
-  }
+  /* On a phone the menu drops below the whole bar, full width. */
+  .course-nav,
   .course-menu {
     position: static;
-    margin-left: 0.25rem;
-    flex: none;
+  }
+  .course-menu {
+    flex: 0 1 auto;
+    min-width: 0;
+    margin-left: 0;
+  }
+  .course-menu-button {
+    max-width: 100%;
+    min-width: 0;
+    padding: 0 0.625rem;
+    letter-spacing: 0.08em;
+  }
+  .course-menu-button.has-current .course-menu-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .course-menu-button .course-menu-current {
+    display: block;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .course-menu-panel {
     /* Below the bar's 3px printed rule, not over it. */
@@ -2221,6 +2373,184 @@ body {
     left: 0.625rem;
     right: 0.625rem;
     width: auto;
+  }
+}
+
+/* ---------- not found ---------- */
+
+.notfound-sheet {
+  max-width: 48rem;
+}
+.notfound-head {
+  padding: 2.25rem clamp(1rem, 4vw, 3rem) 1.5rem clamp(1rem, 3vw, 2.5rem);
+  border-bottom: 3px solid var(--print);
+}
+.notfound-body {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1.5rem clamp(1rem, 4vw, 3rem) 2rem clamp(1rem, 3vw, 2.5rem);
+}
+.notfound-courses {
+  margin-bottom: 0.75rem;
+}
+.notfound-courses li + li {
+  border-top: 1px solid var(--line);
+}
+.notfound-course {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.25rem 1rem;
+  padding: 0.75rem 0;
+  text-decoration: none;
+}
+.notfound-course:hover .notfound-course-code {
+  color: var(--print-text);
+}
+.notfound-course-code {
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.notfound-course-name {
+  color: var(--muted);
+}
+
+/* ---------- question image viewer ---------- */
+
+/* Full screen: the printed question on a sheet of paper on the desk, large
+   enough to read. It opens at the image's display size or the screen's
+   width, whichever is larger (a phone pans sideways, or turns to landscape);
+   Fit to screen shows the whole question at once. */
+.viewer[open] {
+  position: fixed;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: var(--canvas);
+  color: var(--ink);
+}
+.viewer::backdrop {
+  background: var(--canvas);
+}
+html:has(.viewer[open]) {
+  overflow: hidden;
+}
+.viewer-bar {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  min-height: 3.5rem;
+  padding: 0.375rem clamp(1rem, 4vw, 2rem);
+  border-bottom: 3px solid var(--print);
+  background: var(--surface);
+}
+.viewer-title {
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  color: var(--print);
+  font-size: 1.75rem;
+  font-weight: 800;
+  font-stretch: 62%;
+  line-height: 1;
+  text-transform: uppercase;
+}
+.viewer-fit[aria-pressed="true"] {
+  background: var(--accent-wash);
+  color: var(--ink);
+}
+.viewer-raw {
+  font-size: 0.875rem;
+  white-space: nowrap;
+}
+.viewer-close {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding: 0 0.25rem;
+  font-size: 0.875rem;
+  font-weight: 700;
+}
+.viewer-close:hover {
+  color: var(--print-text);
+}
+.viewer-hint {
+  flex: none;
+  padding: 0.5rem clamp(1rem, 4vw, 2rem);
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+@media (max-width: 40rem) {
+  .viewer-bar {
+    gap: 0.5rem 0.875rem;
+  }
+  .viewer-title {
+    font-size: 1.5rem;
+  }
+}
+.viewer-stage {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 1rem;
+}
+/* margin: auto centres it without cutting off the left edge when wider. */
+.viewer-paper {
+  flex: none;
+  margin: auto;
+  padding: 0.75rem;
+  background: #fff;
+  box-shadow: var(--raise);
+}
+.viewer-image {
+  display: block;
+  max-width: none;
+  width: min(
+    max(calc(100vw - 3.5rem), var(--w, 0px)),
+    calc(var(--w, 41rem) * 1.75)
+  );
+  height: auto;
+  cursor: zoom-out;
+}
+.viewer-stage[data-fit] .viewer-image {
+  width: auto;
+  max-width: calc(100vw - 3.5rem);
+  max-height: calc(100dvh - 3.5rem - 3.5rem);
+  cursor: zoom-in;
+}
+@media (prefers-color-scheme: dark) {
+  .viewer-paper {
+    filter: brightness(0.9);
+  }
+}
+
+/* On a phone the question sheet runs to the screen's edges, so a printed
+   question gets every pixel of the width. */
+@media (max-width: 40rem) {
+  .main .sheet {
+    margin-inline: calc(clamp(1rem, 4vw, 2rem) * -1);
+  }
+  .question {
+    padding-right: 0.75rem;
+  }
+}
+@media (max-width: 40rem) and (prefers-color-scheme: dark) {
+  .question-paper {
+    padding: 0.375rem;
   }
 }
 
@@ -2278,6 +2608,9 @@ body {
   .question-as-text[open] summary {
     margin-bottom: 0;
   }
+  .question-zoom {
+    padding-block: 0.75rem;
+  }
   .topbar-link {
     padding-block: 0.75rem;
   }
@@ -2287,5 +2620,9 @@ body {
   }
   .save-button {
     padding-block: 0.625rem;
+  }
+  .saved-toggle,
+  .filter-head {
+    min-height: 44px;
   }
 }

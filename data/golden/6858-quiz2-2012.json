@@ -1,7 +1,7 @@
 {
   "pdf": "6-858-computer-systems-security-fall-2014/quiz2-2012.pdf",
   "split": "heldout",
-  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions.",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions. A question that needs setup printed before an earlier question (the code it asks about, a scenario, \"Consider the following loop nest for Questions 8 - 14\") lists a phrase from that setup as `context`: the question is shown alone, so it must carry that setup with it.",
   "questions": [
     {
       "number": "1",
@@ -21,7 +21,8 @@
     {
       "number": "4",
       "start": "Ben combines steps 1, 3, and 5 to improve performance",
-      "end": "along with the Authz request to the IdP server."
+      "end": "along with the Authz request to the IdP server.",
+      "context": "Ben Bitdiddle wants to revise the OAuth protocol"
     },
     {
       "number": "5",
@@ -41,12 +42,14 @@
     {
       "number": "8",
       "start": "What permissions does the application have to request access to in its manifest?",
-      "end": "whether these permission strings are dangerous, etc)?"
+      "end": "whether these permission strings are dangerous, etc)?",
+      "context": "You are implementing the Koi Phone Agent for Android"
     },
     {
       "number": "9",
       "start": "How should the Koi agent, together with the phone’s user",
-      "end": "are the ones that the user trusts?"
+      "end": "are the ones that the user trusts?",
+      "context": "You are implementing the Koi Phone Agent for Android"
     },
     {
       "number": "10",
@@ -56,7 +59,8 @@
     {
       "number": "11",
       "start": "Propose a fix for Ben’s problem",
-      "end": "(i.e., code is best)."
+      "end": "(i.e., code is best).",
+      "context": "Alyssa is reviewing Ben’s lab 6 code"
     }
   ]
 }

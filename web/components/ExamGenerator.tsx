@@ -79,6 +79,12 @@ export default function ExamGenerator({ course, topics }: Props) {
   // so keyboard and screen-reader users land on what changed.
   const sheetTitle = useRef<HTMLHeadingElement>(null);
   const focusSheet = useRef(false);
+  // Handing in with questions left unmarked asks first, inline.
+  const [confirming, setConfirming] = useState(false);
+  const confirmText = useRef<HTMLParagraphElement>(null);
+  const handInButton = useRef<HTMLButtonElement>(null);
+  const focusAfterConfirm = useRef<"confirm" | "hand-in" | null>(null);
+  const sheet = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (focusSheet.current && exam) {
@@ -88,6 +94,9 @@ export default function ExamGenerator({ course, topics }: Props) {
   }, [exam]);
 
   useEffect(() => setClientId(getClientId()), []);
+
+  // A new exam starts without the question.
+  useEffect(() => setConfirming(false), [exam?.attempt_id]);
 
   // Opened with ?attempt=42 (a refresh, a link, the back button): load it.
   useEffect(() => {
@@ -215,6 +224,42 @@ export default function ExamGenerator({ course, topics }: Props) {
   }
 
   const rightSoFar = Object.values(marks).filter((m) => m === "right").length;
+  const unmarked = exam
+    ? exam.questions.filter((q) => !marks[q.id]).length
+    : 0;
+  const firstUnmarked = exam
+    ? exam.questions.findIndex((q) => !marks[q.id]) + 1
+    : 0;
+  // Marking the last ones while asked drops the question.
+  const asking = confirming && unmarked > 0;
+
+  useEffect(() => {
+    const target = focusAfterConfirm.current;
+    focusAfterConfirm.current = null;
+    if (target === "confirm") confirmText.current?.focus();
+    if (target === "hand-in") handInButton.current?.focus();
+  }, [asking]);
+
+  function handIn() {
+    if (unmarked > 0) {
+      focusAfterConfirm.current = "confirm";
+      setConfirming(true);
+    } else void finish();
+  }
+
+  function keepMarking(goTo: boolean) {
+    setConfirming(false);
+    if (!goTo) {
+      focusAfterConfirm.current = "hand-in";
+      return;
+    }
+    // To the first unmarked question's marks, scrolled into view.
+    const group = sheet.current?.querySelector<HTMLElement>(
+      `[aria-label="How did question ${firstUnmarked} go?"]`,
+    );
+    group?.closest(".question")?.scrollIntoView({ block: "start" });
+    group?.querySelector("button")?.focus({ preventScroll: true });
+  }
 
   return (
     <section aria-label="Practice exam">
@@ -330,6 +375,7 @@ export default function ExamGenerator({ course, topics }: Props) {
           // current one fades while another is being generated.
           <div
             key={exam.attempt_id ?? exam.questions.map((q) => q.id).join(",")}
+            ref={sheet}
             className={"sheet sheet-enter" + (busy ? " is-stale" : "")}
           >
             <header className="sheet-head">
@@ -374,22 +420,63 @@ export default function ExamGenerator({ course, topics }: Props) {
               ))}
             </ol>
             {exam.attempt_id && !results && (
-              <div className="form-actions sheet-foot no-print">
-                <button
-                  type="button"
-                  className="btn"
-                  disabled={busy}
-                  onClick={finish}
-                >
-                  Hand it in
-                </button>
-                <span className="hint">
-                  {Object.values(marks).filter((m) => m).length} of{" "}
-                  {exam.questions.length} marked
-                  {Object.values(marks).filter((m) => m).length <
-                    exam.questions.length &&
-                    ". Any you leave blank are handed in as not marked."}
-                </span>
+              <div className="sheet-foot no-print">
+                {asking ? (
+                  <div
+                    className="handin-confirm"
+                    role="group"
+                    aria-labelledby="handin-confirm-text"
+                    onKeyDown={(e) => {
+                      if (e.key === "Escape") keepMarking(false);
+                    }}
+                  >
+                    <p
+                      id="handin-confirm-text"
+                      ref={confirmText}
+                      tabIndex={-1}
+                      className="handin-confirm-text"
+                    >
+                      {unmarked === 1
+                        ? "1 question isn't marked yet."
+                        : unmarked + " questions aren't marked yet."}{" "}
+                      Hand it in anyway? Unmarked questions count as not
+                      marked.
+                    </p>
+                    <div className="form-actions">
+                      <button
+                        type="button"
+                        className="btn"
+                        disabled={busy}
+                        onClick={() => void finish()}
+                      >
+                        Hand it in anyway
+                      </button>
+                      <button
+                        type="button"
+                        className="btn-quiet"
+                        onClick={() => keepMarking(true)}
+                      >
+                        Go to question {firstUnmarked}
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="form-actions">
+                    <button
+                      ref={handInButton}
+                      type="button"
+                      className="btn"
+                      disabled={busy}
+                      onClick={handIn}
+                    >
+                      Hand it in
+                    </button>
+                    <span className="hint">
+                      {exam.questions.length - unmarked} of{" "}
+                      {exam.questions.length} marked
+                    </span>
+                  </div>
+                )}
               </div>
             )}
           </div>

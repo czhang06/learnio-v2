@@ -781,3 +781,282 @@ def test_tag_topics_by_keyword_reads_ligatures():
 
 def test_tag_topics_by_keyword_matches_across_a_line_break():
     assert segmenter.tag_topics_by_keyword("A buffer\n   overflow in the parser", ["Buffer Overflow"]) == ["Buffer Overflow"]
+
+
+# ---------- shared setup, lead-ins and the numbered-list tie ----------
+
+
+def test_later_questions_of_a_section_get_its_setup_as_context():
+    found = segmenter.segment_questions(SYSTEMS_QUIZ)
+    assert [q.context for q in found[:3]] == ["", "", ""]  # question 3 carries the setup in its own text
+    assert found[3].text == "[6 points]: How would you fix the race you found, using a spin lock?\nShow the code."
+    assert found[3].context == (
+        "II Concurrency\n"
+        "Ben implements a concurrent stack with the following push function, shared by all cores:\n"
+        "void push(int key) {\n  head = new(key, head);\n}"
+    )
+    assert found[3].context_lines == ((6, 11),)  # the heading to the line before question 3
+
+
+def test_a_section_heading_alone_is_not_shared():
+    # "I Short questions" has no scenario: question 2 needs nothing from it.
+    assert segmenter.segment_questions(SYSTEMS_QUIZ)[1].context == ""
+
+
+SETUP_SECTIONS = "\n".join(
+    [
+        "I Baggy bounds checking",
+        "Consider a system that runs the following code under Baggy bounds checking, with slot size 16:",
+        "char buf[32]; gets(buf);",
+        "     1. [6 points]: Can an adversary make the program jump to an arbitrary address? Explain why.",
+        "     Answer in a sentence or two.",
+        "For the next two questions, determine the minimum number of bytes the adversary must provide.",
+        "     2. [4 points]: How many bytes make a program running test1 likely to crash, and why?",
+        "     Answer in a sentence or two.",
+        "     3. [4 points]: How many bytes make a program running test2 likely to crash, and why?",
+        "     Answer in a sentence or two.",
+        "     4. [4 points]: Would the answers change with a slot size of 32 bytes? Explain why.",
+        "     Answer in a sentence or two.",
+        "II Browser security",
+        "The same origin policy generally does not apply to images or scripts loaded by a page.",
+        "     5. [3 points]: Explain why including images from other origins may hurt user privacy.",
+        "     Answer in a sentence or two.",
+        "     6. [3 points]: Explain why including scripts from another origin can be a bad idea.",
+        "     Answer in a sentence or two.",
+    ]
+)
+
+
+def test_setups_add_up_within_a_section_and_a_named_scope_ends_where_it_says():
+    found = segmenter.segment_questions(SETUP_SECTIONS)
+    assert len(found) == 6
+    code = "I Baggy bounds checking\nConsider a system"
+    lead = "For the next two questions"
+    assert found[1].text.startswith("[4 points]: " + lead)
+    assert found[1].context.startswith(code) and lead not in found[1].context
+    assert found[2].context.startswith(code) and lead in found[2].context  # "the next two questions": 2 and 3
+    assert found[3].context.startswith(code) and lead not in found[3].context
+    # A new section starts afresh.
+    assert found[4].context == "" and found[5].context.startswith("II Browser security\nThe same origin policy")
+    assert code not in found[5].context
+
+
+def test_without_section_headings_a_setup_lasts_until_the_next_one():
+    raw = "\n".join(
+        line for line in SETUP_SECTIONS.split("\n") if not line.startswith(("I ", "II "))
+    )
+    found = segmenter.segment_questions(raw)
+    assert found[3].context == ""  # after the lead-in's two questions, nothing carries on
+    assert found[5].context.startswith("The same origin policy")
+
+
+LEAD_INS = "\n".join(
+    [
+        "Name: ______________",
+        "Consider the following code for Questions 1 and 2.",
+        "int c = 5;",
+        "for i=0 to N { t = t + c; }",
+        "Question 1. Induction Variables (4 Points)",
+        "Identify the basic and dependent induction variables for the inner loop.",
+        "Question 2. Induction Variables (4 Points)",
+        "Identify the basic and dependent induction variables for the outer loop.",
+        "Consider the following loop nest for Questions 3 - 5.",
+        "for i=1 to n",
+        "   A[i] = A[i+1] + A[i-1]",
+        "Question 3. Dependences (6 Points)",
+        "Draw the dependences between A[i] and A[i+1] in the iteration space.",
+        "Question 4. Dependence Type (4 Points)",
+        "What is the type of dependence between A[i] and A[i+1]?",
+        "Question 5. Parallelization (6 Points)",
+        "Is the loop parallelizable? Explain why or why not.",
+        "Question 6. Registers (4 Points)",
+        "How many registers does a graph coloring allocator need for this program?",
+    ]
+)
+
+
+def test_a_lead_in_that_names_its_questions_goes_with_the_first_of_them():
+    found = segmenter.segment_questions(LEAD_INS)
+    assert len(found) == 6
+    assert found[0].text.startswith("Consider the following code for Questions 1 and 2.\nint c = 5;")
+    assert found[0].first == 1
+    assert found[1].text.endswith("for the outer loop.")  # no longer ends with the next lead-in
+    assert found[1].context.startswith("Consider the following code for Questions 1 and 2.")
+    assert found[2].text.startswith("Consider the following loop nest for Questions 3 - 5.\nfor i=1 to n")
+    assert found[3].context.startswith("Consider the following loop nest") and found[4].context == found[3].context
+    assert found[5].context == ""  # question 6 is outside "Questions 3 - 5"
+
+
+def test_a_lead_in_must_name_the_next_question():
+    raw = LEAD_INS.replace("for Questions 3 - 5", "for Questions 7 - 9")
+    found = segmenter.segment_questions(raw)
+    assert found[1].text.endswith("for Questions 7 - 9.\nfor i=1 to n\n   A[i] = A[i+1] + A[i-1]")
+    assert found[3].context == ""
+
+
+def test_a_lead_in_to_lettered_parts_stays_in_its_question():
+    raw = "\n".join(
+        [
+            "Problem 1. A coach is fired with probability 9/10 after each loss, never otherwise.",
+            "For the following two questions, assume the coach was not fired before the season.",
+            "(a) What is the probability that the coach is fired after the first game?",
+            "(b) What is the probability that the coach is fired after the second game?",
+            "Problem 2. Prove that every tree with n vertices has exactly n - 1 edges.",
+        ]
+    )
+    found = segmenter.segment_questions(raw)
+    assert "For the following two questions" in found[0].text
+    assert found[1].context == ""
+
+
+def test_a_numbered_list_inside_a_question_does_not_take_the_next_questions_place():
+    raw = "\n".join(
+        [
+            "    1. [10 points]: Draw the query plan Postgres uses for this query and explain it.",
+            "    2. [10 points]: Draw the query plan Postgres uses for the second query and explain it.",
+            "    3. [15 points]: Find the query plans for the following four queries and compare them:",
+            "      1. SELECT name FROM managers WHERE started > 1980",
+            "      2. SELECT name FROM managers WHERE started > 2009",
+            "      3. SELECT name FROM managers WHERE started > 2010",
+            "      4. SELECT name FROM managers WHERE started > 2011",
+            "      a. Explain in a sentence or two why the query plan changes.",
+            "    4. [5 points]: Why does the database not use the B+Tree Ben just created?",
+            "    5. [5 points]: Would the results change if he used a clustered B+Tree instead?",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert len(bodies) == 5
+    assert bodies[2].endswith("a. Explain in a sentence or two why the query plan changes.")
+    assert bodies[3] == "[5 points]: Why does the database not use the B+Tree Ben just created?"
+
+
+def test_dashed_part_headings_are_sections():
+    raw = "\n".join(
+        [
+            "Part 1 - Query Plans",
+            "We show two SQL queries over the NSF database below, and ask about their plans.",
+            "    1. [10 points]: Query 1: SELECT name FROM researchers WHERE org = 8;",
+            "    Answer in a sentence or two.",
+            "    2. [10 points]: Query 2: SELECT title FROM grants WHERE program > 400;",
+            "    Answer in a sentence or two.",
+            "Part 2 – Access Methods",
+            "Ben Bitdiddle is building a database of matchups between the teams of a sport he invented.",
+            "    3. [5 points]: Why does the database not use the B+Tree Ben just created?",
+            "    Answer in a sentence or two.",
+        ]
+    )
+    found = segmenter.segment_questions(raw)
+    assert found[0].text.startswith("[10 points]: Part 1 - Query Plans\nWe show two SQL queries")
+    assert found[1].context.startswith("Part 1 - Query Plans")
+    assert found[1].text.endswith("Answer in a sentence or two.")
+    assert found[2].text.startswith("[5 points]: Part 2 – Access Methods\nBen Bitdiddle")
+
+
+def test_a_section_heading_without_a_word_still_starts_the_next_setup():
+    raw = SETUP_SECTIONS.replace("II Browser security", "II E1000")
+    found = segmenter.segment_questions(raw)
+    assert not found[3].text.endswith("II E1000")
+    assert found[4].text.startswith("[3 points]: II E1000\nThe same origin policy")
+
+
+def test_text_printed_beside_a_lone_mark_count_joins_it():
+    raw = "\n".join(
+        [
+            "     6. [6 points]: Why does xv6 hold the lock while it scans the process table?",
+            "     Explain briefly.",
+            "     7. [6 points]:",
+            "                   Suggest a solution to the link problem that achieves the performance of",
+            "     embedded inodes without sacrificing correctness.",
+            "     8. [6 points]:",
+            "  A. True / False  The kernel can always tell which process caused a page fault.",
+            "  B. True / False  The kernel can always tell which instruction caused a page fault.",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert bodies[1] == (
+        "[6 points]: Suggest a solution to the link problem that achieves the performance of\n"
+        "embedded inodes without sacrificing correctness."
+    )
+    assert bodies[2].startswith("[6 points]:\nA. True / False")  # options keep their own lines
+
+
+def test_a_part_after_a_lone_mark_count_keeps_its_line():
+    raw = "Problem 1. [15 points]\n (a) [8 pts] Find a number x such that 11x = 1 (mod 113).\n(b) [7 pts] Find y.\nProblem 2. [5 points] Prove that the sum of two even numbers is even."
+    assert segmenter.split_questions(raw)[0].startswith("[15 points]\n")
+
+
+def test_an_answer_key_after_the_questions_is_not_questions():
+    raw = "\n".join(
+        [
+            f"  1. {LONG_A}",
+            f"  2. {LONG_B}",
+            f"  3. {LONG_C}",
+            "Answers",
+            "  1. A stack is last in, first out; a queue is first in, first out.",
+            "  2. Halve the range each step: O(log n) comparisons in the worst case.",
+            "  3. 2a + 2b = 2(a + b), which is even.",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B, LONG_C]
+
+
+def test_a_question_asking_for_answers_is_kept():
+    raw = f"1. {LONG_A}\nAnswers: write them in the boxes below.\n2. {LONG_B}\n"
+    assert segmenter.split_questions(raw)[0].endswith("Answers: write them in the boxes below.")
+
+
+def test_problem_headings_that_open_each_page_are_not_headers():
+    # Each problem starts a page with "Problem N" alone on its line: the
+    # number changes like a page number would, but it is the heading.
+    raw, pages = _paged(
+        ["Final exam", "Problem 1", f"  {LONG_A}", "     1"],
+        ["Problem 2", f"  {LONG_B}", "     2"],
+        [f"  {LONG_B} Continued.", "     3"],
+        ["Problem 3", f"  {LONG_C}", "     4"],
+    )
+    assert segmenter.split_questions(raw, pages) == [LONG_A, f"{LONG_B}\n{LONG_B} Continued.", LONG_C]
+
+
+def test_a_problem_heading_repeated_over_its_pages_is_a_header():
+    raw, pages = _paged(
+        ["Problem 1", f"  1. {LONG_A}"],
+        ["Problem 1", f"  2. {LONG_B}"],
+        ["Problem 1", f"  3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == {0, 2, 4}
+
+
+def test_asking_for_your_name_and_id_is_not_a_question():
+    raw = "\n".join(
+        [
+            "Problem 1: your information",
+            "1.1. Your name and MIT ID:",
+            "1.2. The grade you would give to yourself + brief justification:",
+            f"Problem 2 {LONG_A} {LONG_B}",
+            f"Problem 3 {LONG_C} {LONG_B}",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [f"{LONG_A} {LONG_B}", f"{LONG_C} {LONG_B}"]
+
+
+def test_a_first_line_printed_above_its_lone_mark_count_goes_back_after_it():
+    raw = "\n".join(
+        [
+            "     9. [8 points]: Suggest an alternative design for the log that does not assume",
+            "     any long-running user process.",
+            "                   Ben proposes another strawman alternative: simply use chroot() to",
+            "     10. [6 points]:",
+            "     run each service process in a separate directory root. Explain why Ben's approach",
+            "     is faulty.",
+            "     11. [6 points]:",
+            "     xv6 holds the lock while it scans the process table. Why?",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert bodies[0].endswith("any long-running user process.")
+    assert bodies[1] == (
+        "[6 points]: Ben proposes another strawman alternative: simply use chroot() to\n"
+        "run each service process in a separate directory root. Explain why Ben's approach\n"
+        "is faulty."
+    )
+    assert bodies[2].startswith("[6 points]:\nxv6 holds")  # nothing above it to lift

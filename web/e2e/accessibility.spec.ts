@@ -43,7 +43,11 @@ for (const scheme of ["light", "dark"] as const) {
       await saved;
       // Marked, not yet handed in: the marking controls are on screen.
       expect(await violations(page)).toEqual([]);
+      // Question 2 is unmarked, so handing in asks first.
       await page.getByRole("button", { name: "Hand it in" }).click();
+      await expect(page.locator("#handin-confirm-text")).toBeFocused();
+      expect(await violations(page)).toEqual([]);
+      await page.getByRole("button", { name: "Hand it in anyway" }).click();
       await expect(
         page.getByRole("heading", { name: "Results" }),
       ).toBeFocused();
@@ -51,6 +55,22 @@ for (const scheme of ["light", "dark"] as const) {
     });
   });
 }
+
+test.describe("question image viewer", () => {
+  for (const scheme of ["light", "dark"] as const) {
+    test(`no axe violations with the viewer open (${scheme})`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: scheme });
+      await page.goto("/c/MIT-18.06", { waitUntil: "networkidle" });
+      await page
+        .getByRole("button", { name: "Enlarge question 1", exact: true })
+        .click();
+      await expect(page.getByRole("dialog", { name: "Question 1" })).toBeVisible();
+      expect(await violations(page)).toEqual([]);
+    });
+  }
+});
 
 async function violations(page: Page): Promise<string[]> {
   // Let entrance animations finish: text caught mid-fade is reported as low

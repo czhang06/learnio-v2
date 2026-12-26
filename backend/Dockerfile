@@ -5,6 +5,14 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
+# Tesseract's English model, for the OCR fallback on PDFs whose text can't be
+# read (app/ingest/ocr.py). PyMuPDF has Tesseract compiled in and needs only
+# this data: about 4 MB, without the tesseract program and its libraries.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends tesseract-ocr-eng \
+    && rm -rf /var/lib/apt/lists/*
+ENV TESSDATA_PREFIX=/usr/share/tesseract-ocr/5/tessdata
+
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 

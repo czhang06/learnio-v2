@@ -100,7 +100,10 @@ def _bands(spans: list[tuple[float, float]]) -> list[tuple[float, float]]:
 
 
 def render_questions(
-    data: bytes, lines: list[Line], ranges: list[tuple[int, int]]
+    data: bytes,
+    lines: list[Line],
+    ranges: list[tuple[int, int]],
+    contexts: list[tuple[tuple[int, int], ...]] | None = None,
 ) -> list["WebImage | None"]:
     """An image for each (first line, end line) range of `lines`, or None where
     nothing could be cropped.
@@ -108,14 +111,21 @@ def render_questions(
     On each page a question covers, its crop runs from its first line (or,
     on later pages, the bottom of the running header) to the next question's
     first line (or the top of the running footer).
+
+    `contexts` gives, for each question, the line ranges of setup printed
+    before an earlier question that it depends on too (the code its question
+    asks about). Those are cropped the same way and stacked above the
+    question, under a thin rule, so the image can be read on its own.
     """
     try:
-        return _render(data, lines, ranges)
+        return _render(data, lines, ranges, contexts)
     finally:
         fitz.TOOLS.store_shrink(100)  # PyMuPDF's cache of fonts and images: up to 256 MB
 
 
-def _render(data: bytes, lines: list[Line], ranges: list[tuple[int, int]]) -> list["WebImage | None"]:
+def _render(
+    data: bytes, lines: list[Line], ranges: list[tuple[int, int]], contexts=None
+) -> list["WebImage | None"]:
     with fitz.open(stream=data, filetype="pdf") as doc:
         heights = [p.rect.height for p in doc]
         running = _running_lines(lines, heights)
@@ -136,14 +146,9 @@ def _render(data: bytes, lines: list[Line], ranges: list[tuple[int, int]]) -> li
                     footer_top[ln.page] = min(footer_top[ln.page], ln.top)
 
         ink: dict[int, list[tuple[float, float]]] = {}
-        starts = [next((ln for ln in lines[a:b] if is_content(ln)), None) for a, b in ranges]
-        images: list[WebImage | None] = []
-        for i, (first, end) in enumerate(ranges):
+
+        def crop(first: int, end: int, following: Line | None) -> list[_Band]:
             own = [ln for ln in lines[first:end] if is_content(ln)]
-            if not own:
-                images.append(None)
-                continue
-            following = next((s for s in starts[i + 1 :] if s is not None), None)
             bands: list[_Band] = []
             for page_no in sorted({ln.page for ln in own}):
                 on_page = [ln for ln in own if ln.page == page_no]
@@ -159,28 +164,69 @@ def _render(data: bytes, lines: list[Line], ranges: list[tuple[int, int]]) -> li
                     t, b = max(t, top) - _PAD, min(b, limit) + _PAD
                     if b > t:
                         bands.append(_Band(page_no, t, b))
-            images.append(_compose(doc, bands, left, right))
+            return bands
+
+        starts = [next((ln for ln in lines[a:b] if is_content(ln)), None) for a, b in ranges]
+        images: list[WebImage | None] = []
+        for i, (first, end) in enumerate(ranges):
+            if not any(is_content(ln) for ln in lines[first:end]):
+                images.append(None)
+                continue
+            following = next((s for s in starts[i + 1 :] if s is not None), None)
+            shared: list[_Band] = []
+            for a, b in (contexts[i] if contexts else ()):
+                # A setup runs up to the heading of the question printed after it.
+                shared += crop(a, b, next((ln for ln in lines[b:] if is_content(ln)), None))
+            images.append(_compose(doc, crop(first, end, following), left, right, shared))
         return images
 
 
-def _compose(doc, bands: list[_Band], left: float, right: float) -> "WebImage | None":
-    if not bands:
-        return None
-    width = right - left
+def _fit(bands: list[_Band], budget: float) -> tuple[list[_Band], float]:
+    """The bands that fit in `budget` points stacked with gaps, the last one
+    cut short if need be, and the height they take."""
     height, kept = 0.0, []
     for band in bands:
         h = band.bottom - band.top
-        if height + h > _MAX_HEIGHT:
-            h = _MAX_HEIGHT - height
+        if height + h > budget:
+            h = budget - height
             if h <= _PAD * 2:
                 break
             band = _Band(band.page, band.top, band.top + h)
         kept.append(band)
         height += h + _GAP
-    height -= _GAP
+    return kept, max(0.0, height - _GAP)
+
+
+_RULE_GAP = 18.0  # points between shared setup and the question, with a rule across the middle
+_CONTEXT_SHARE = 0.4  # of _MAX_HEIGHT that shared setup may always take, however long the question
+
+
+def _compose(
+    doc, bands: list[_Band], left: float, right: float, context: list[_Band] = ()
+) -> "WebImage | None":
+    if not bands:
+        return None
+    width = right - left
+    # The question's own region comes first in the height budget; shared setup
+    # gets what is left, and at least a share of it.
+    need = sum(b.bottom - b.top + _GAP for b in bands)
+    shared, shared_height = _fit(list(context), max(_MAX_HEIGHT - need - _RULE_GAP, _MAX_HEIGHT * _CONTEXT_SHARE))
+    offset = shared_height + _RULE_GAP if shared else 0.0
+    kept, own_height = _fit(bands, _MAX_HEIGHT - offset)
+    if not kept:
+        return None
+    height = offset + own_height
     with fitz.open() as out:
         page = out.new_page(width=width, height=height)
         y = 0.0
+        for band in shared:
+            h = band.bottom - band.top
+            page.show_pdf_page(fitz.Rect(0, y, width, y + h), doc, band.page, clip=fitz.Rect(left, band.top, right, band.bottom))
+            y += h + _GAP
+        if shared:
+            rule = shared_height + _RULE_GAP / 2
+            page.draw_line((_PAD, rule), (width - _PAD, rule), color=(0.6, 0.6, 0.6), width=0.75)
+        y = offset
         for band in kept:
             h = band.bottom - band.top
             clip = fitz.Rect(left, band.top, right, band.bottom)

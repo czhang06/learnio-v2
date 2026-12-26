@@ -2,6 +2,7 @@ from datetime import datetime
 
 from sqlalchemy import (
     ARRAY,
+    Boolean,
     CheckConstraint,
     DateTime,
     Float,
@@ -13,6 +14,7 @@ from sqlalchemy import (
     Column,
     Text,
     UniqueConstraint,
+    false,
     func,
     text,
 )
@@ -74,6 +76,9 @@ class Document(Base):
     question_count: Mapped[int] = mapped_column(Integer, default=0)
     storage_key: Mapped[str | None] = mapped_column(String(255))
     error: Mapped[str | None] = mapped_column(Text)
+    # Its text was read by OCR, because the PDF's own text layer was unreadable
+    # or missing. OCR text is less exact (maths especially), so it is worth a look.
+    ocr_used: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     attempts: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     locked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
@@ -99,6 +104,7 @@ class DraftQuestion(Base):
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
     position: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
+    context: Mapped[str | None] = mapped_column(Text)  # setup shared with earlier questions, shown above
     text_hash: Mapped[str] = mapped_column(String(64))
     topic_names: Mapped[list[str]] = mapped_column(ARRAY(String(120)), default=list)
     image_key: Mapped[str | None] = mapped_column(String(255))
@@ -116,6 +122,9 @@ class Question(Base):
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"))
     document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"))
     text: Mapped[str] = mapped_column(Text)
+    # Setup printed before an earlier question that this one depends on too
+    # (the code it asks about), shown above it; None when it has none.
+    context: Mapped[str | None] = mapped_column(Text)
     text_hash: Mapped[str] = mapped_column(String(64))
     image_key: Mapped[str | None] = mapped_column(String(255))  # PNG of the question's region of its PDF
     image_width: Mapped[int | None] = mapped_column(Integer)  # CSS px to show it at

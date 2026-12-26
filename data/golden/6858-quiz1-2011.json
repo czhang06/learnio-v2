@@ -1,0 +1,134 @@
+{
+  "pdf": "6-858-computer-systems-security-fall-2014/quiz1-2011.pdf",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions. A question that needs setup printed before an earlier question (the code it asks about, a scenario, \"Consider the following loop nest for Questions 8 - 14\") lists a phrase from that setup as `context`: the question is shown alone, so it must carry that setup with it.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Consider the following assembly code, which zeroes out 256 bytes",
+      "end": "location marked (1)?"
+    },
+    {
+      "number": "2",
+      "start": "verification states needed at location marked (2)?",
+      "end": "location marked (2)?",
+      "context": "Consider the following assembly code, which zeroes out 256 bytes"
+    },
+    {
+      "number": "3",
+      "start": "verification states needed at location marked (3)?",
+      "end": "location marked (3)?",
+      "context": "Consider the following assembly code, which zeroes out 256 bytes"
+    },
+    {
+      "number": "4",
+      "start": "verification states needed at location marked (4)?",
+      "end": "location marked (4)?",
+      "context": "Consider the following assembly code, which zeroes out 256 bytes"
+    },
+    {
+      "number": "5",
+      "start": "Suppose bank.com uses and enables ForceHTTPS",
+      "end": "that’s signed by a CA other than Verisign."
+    },
+    {
+      "number": "6",
+      "start": "Ben Bitdiddle is working on lab 2.",
+      "end": "take advantage of a weakness in this design."
+    },
+    {
+      "number": "7",
+      "start": "Ben Bitdiddle is now working on lab 3.",
+      "end": "Explain how an adversary can do this in Ben’s design."
+    },
+    {
+      "number": "8",
+      "start": "Propose a design change that prevents attackers from stealing zoobars",
+      "end": "code running as uid 901 and 902).",
+      "context": "Ben Bitdiddle is now working on lab 3."
+    },
+    {
+      "number": "9",
+      "start": "Consider a system that runs the following code under the Baggy bounds checking system",
+      "end": "If function test4 is called"
+    },
+    {
+      "number": "10",
+      "start": "For the next four questions, determine what is the minimum number of bytes",
+      "end": "likely cause a program running test1 to crash?",
+      "context": "Consider a system that runs the following code under the Baggy bounds checking system"
+    },
+    {
+      "number": "11",
+      "start": "likely cause a program running test2 to crash?",
+      "end": "likely cause a program running test2 to crash?",
+      "context": [
+        "Consider a system that runs the following code under the Baggy bounds checking system",
+        "For the next four questions, determine what is the minimum number of bytes"
+      ]
+    },
+    {
+      "number": "12",
+      "start": "likely cause a program running test3 to crash?",
+      "end": "likely cause a program running test3 to crash?",
+      "context": [
+        "Consider a system that runs the following code under the Baggy bounds checking system",
+        "For the next four questions, determine what is the minimum number of bytes"
+      ]
+    },
+    {
+      "number": "13",
+      "start": "likely cause a program running test4 to crash?",
+      "end": "likely cause a program running test4 to crash?",
+      "context": [
+        "Consider a system that runs the following code under the Baggy bounds checking system",
+        "For the next four questions, determine what is the minimum number of bytes"
+      ]
+    },
+    {
+      "number": "14",
+      "start": "The same origin policy generally does not apply to images or scripts.",
+      "end": "may be a bad idea for user privacy."
+    },
+    {
+      "number": "15",
+      "start": "Explain why including scripts from another origin can be a bad idea for security.",
+      "end": "can be a bad idea for security.",
+      "context": "The same origin policy generally does not apply to images or scripts."
+    },
+    {
+      "number": "16",
+      "start": "In general, access to the file system by JavaScript is disallowed",
+      "end": "will lead to file writes."
+    },
+    {
+      "number": "17",
+      "start": "Consider the following snippet of JavaScript code:",
+      "end": "Line 11"
+    },
+    {
+      "number": "18",
+      "start": "a flow-sensitive pointer analysis (i.e., one which considers the control flow",
+      "end": "Line 11",
+      "context": [
+        "Consider the following snippet of JavaScript code:",
+        "A flow sensitive pointer analysis means that the analysis takes into account the order"
+      ]
+    },
+    {
+      "number": "19",
+      "start": "At runtime, variable t in function foo may only be observed",
+      "end": "Line 11",
+      "context": "Consider the following snippet of JavaScript code:"
+    },
+    {
+      "number": "20",
+      "start": "Do you think a sound analysis that supports the eval construct is going to be precise?",
+      "end": "Please explain."
+    },
+    {
+      "number": "21",
+      "start": "What is one practical advantage of the bottom-up analysis of the call graph",
+      "end": "(discussed in class)?"
+    }
+  ]
+}

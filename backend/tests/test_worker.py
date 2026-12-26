@@ -51,6 +51,7 @@ def test_upload_returns_before_the_job_runs(client, make_course, queued, factory
     assert worker.run_once(factory) is True
     assert status(client, doc_id) | {"id": 0} == {
         "id": 0, "filename": "exam.pdf", "status": "published", "question_count": 3, "error": None,
+        "ocr_used": False,
     }
     assert len(questions(client)) == 3
     assert worker.run_once(factory) is False
@@ -101,16 +102,16 @@ def test_only_documents_in_review_can_be_published(client, make_course):
 def test_unexpected_error_fails_the_job_and_retry_reruns_it(client, make_course, queued, factory, monkeypatch):
     make_course()
     doc_id = upload(client, make_pdf()).json()["id"]
-    real = segmenter.split_questions_with_lines
+    real = segmenter.segment_questions
 
     def boom(text, pages=None):
         raise RuntimeError("segmenter exploded")
 
-    monkeypatch.setattr(segmenter, "split_questions_with_lines", boom)
+    monkeypatch.setattr(segmenter, "segment_questions", boom)
     worker.run_once(factory)
     assert (status(client, doc_id)["status"], status(client, doc_id)["error"]) == ("failed", "segmenter exploded")
 
-    monkeypatch.setattr(segmenter, "split_questions_with_lines", real)
+    monkeypatch.setattr(segmenter, "segment_questions", real)
     retried = client.post(f"/api/documents/{doc_id}/retry").json()
     assert (retried["status"], retried["error"]) == ("queued", None)
     worker.run_once(factory)
@@ -295,7 +296,10 @@ def test_auto_publish_never_commits_the_review_state(client, make_course, queued
 
 
 def test_pdf_with_unreadable_text_fails_with_an_explanation(client, make_course, monkeypatch):
+    """With OCR switched off (or Tesseract not installed): see test_ocr.py for OCR on."""
     from app.ingest import pipeline
+
+    monkeypatch.setattr(settings, "ocr_enabled", False)
 
     gibberish = " ".join(["Q~¤ ¥§~} yG9<QyHE ­y{ ~{98:8¤"] * 30)
     from app.ingest.pdf_extract import Layout

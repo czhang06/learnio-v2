@@ -93,6 +93,7 @@ def publish_document(session: Session, doc: Document) -> Document:
                 course_id=doc.course_id,
                 document_id=doc.id,
                 text=draft.text,
+                context=draft.context,
                 text_hash=draft.text_hash,
                 image_key=draft.image_key,
                 image_width=draft.image_width,
@@ -107,6 +108,7 @@ def publish_document(session: Session, doc: Document) -> Document:
                 .where(Question.course_id == doc.course_id, Question.text_hash == draft.text_hash)
                 .values(
                     text=draft.text,
+                    context=draft.context,
                     image_key=draft.image_key,
                     image_width=draft.image_width,
                     image_height=draft.image_height,

@@ -11,6 +11,7 @@ def to_out(q: Question) -> QuestionOut:
     return QuestionOut(
         id=q.id,
         text=q.text,
+        context=q.context,
         topics=[t.name for t in q.topics],
         image_url=image_url,
         image_width=q.image_width if image_url else None,

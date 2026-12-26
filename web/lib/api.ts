@@ -17,6 +17,9 @@ export interface Course {
 export interface Question {
   id: number;
   text: string;
+  /** Setup printed before an earlier question that this one depends on too
+   * (the code or scenario it asks about), shown above it. */
+  context?: string | null;
   topics: string[];
   /** Path under the API of a PNG of the question as printed, when there is one. */
   image_url?: string | null;

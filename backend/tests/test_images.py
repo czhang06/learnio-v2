@@ -238,3 +238,82 @@ def test_reprocessing_retires_questions_the_new_split_no_longer_produces(client,
     assert client.post(f"/api/documents/{doc['id']}/reprocess").json()["status"] == "published"
     after = {q["id"] for q in client.get("/api/questions", params={"course_code": "CS101"}).json()["items"]}
     assert after == current | {other.id}
+
+
+SHARED_SETUP = [
+    "Consider the following code for Questions 1 and 2.",
+    "int c = 5;",
+    "for i = 0 to N { t = t + c; }",
+    "Question 1. (4 points) Identify the basic induction variables of the inner loop.",
+    "Question 2. (4 points) Identify the basic induction variables of the outer loop.",
+    "Question 3. (4 points) Describe how a graph coloring register allocator works.",
+]
+
+
+def shared_setup_pdf(lines=SHARED_SETUP) -> bytes:
+    doc = fitz.open()
+    page = doc.new_page()
+    for i, line in enumerate(lines):
+        page.insert_text((72, 72 + 30 * i), line, fontsize=10)
+    data = doc.tobytes()
+    doc.close()
+    return data
+
+
+def test_a_question_that_shares_setup_shows_it_above_itself():
+    from app.ingest.segmenter import segment_questions
+
+    data = shared_setup_pdf()
+    layout = extract_layout(data)
+    found = segment_questions(layout.text, [line.page for line in layout.lines])
+    assert [bool(q.context_lines) for q in found] == [False, True, False]
+    ranges = [(q.first, q.end) for q in found]
+    plain = images.render_questions(data, layout.lines, ranges)
+    shared = images.render_questions(data, layout.lines, ranges, [q.context_lines for q in found])
+    assert size(shared[0]) == size(plain[0]) and size(shared[2]) == size(plain[2])
+    px_per_pt = images._DPI / 72
+    # Question 2 alone is one line; with its setup it gains the setup's three lines.
+    assert shared[1].height > plain[1].height + 60 * px_per_pt
+    # A grey rule across the image parts the setup from the question.
+    img = decode(shared[1]).convert("L")
+    rows = [
+        y for y in range(img.height)
+        if sum(1 for x in range(img.width) if 80 < img.getpixel((x, y)) < 220) > img.width * 0.8
+    ]
+    assert rows and img.height * 0.5 < rows[0] < img.height
+
+
+def test_shared_setup_never_crowds_out_the_question(monkeypatch):
+    from app.ingest.segmenter import segment_questions
+
+    monkeypatch.setattr(images, "_MAX_HEIGHT", 60.0)
+    data = shared_setup_pdf()
+    layout = extract_layout(data)
+    found = segment_questions(layout.text, [line.page for line in layout.lines])
+    webs = images.render_questions(data, layout.lines, [(q.first, q.end) for q in found], [q.context_lines for q in found])
+    px_per_pt = images._DPI / 72
+    assert webs[1].height <= 60 * px_per_pt + 2
+    # The bottom of the image is the question itself: ink in its lowest rows.
+    img = decode(webs[1]).convert("L")
+    bottom = img.crop((0, int(img.height * 0.6), img.width, img.height))
+    assert bottom.getextrema()[0] < 100
+
+
+def test_questions_show_the_setup_they_share(client, make_course):
+    make_course()
+    upload(client, shared_setup_pdf())
+    items = client.get("/api/questions", params={"course_code": "CS101"}).json()["items"]
+    assert [bool(q["context"]) for q in items] == [False, True, False]
+    assert items[1]["context"].startswith("Consider the following code for Questions 1 and 2.\nint c = 5;")
+    assert items[1]["text"].endswith("Identify the basic induction variables of the outer loop.")
+
+
+def test_the_same_question_under_different_setup_is_kept_apart(client, make_course):
+    make_course()
+    upload(client, shared_setup_pdf())
+    upload(client, shared_setup_pdf([line.replace("int c = 5;", "int c = 7;") for line in SHARED_SETUP]))
+    items = client.get("/api/questions", params={"course_code": "CS101"}).json()["items"]
+    # Question 3 is the same in both and stored once; question 2 reads the same
+    # but asks about different code, so both copies stay.
+    assert len(items) == 5
+    assert sum(q["text"].endswith("of the outer loop.") for q in items) == 2
