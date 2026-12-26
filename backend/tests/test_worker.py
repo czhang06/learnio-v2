@@ -51,6 +51,7 @@ def test_upload_returns_before_the_job_runs(client, make_course, queued, factory
     assert worker.run_once(factory) is True
     assert status(client, doc_id) | {"id": 0} == {
         "id": 0, "filename": "exam.pdf", "status": "published", "question_count": 3, "error": None,
+        "ocr_used": False,
     }
     assert len(questions(client)) == 3
     assert worker.run_once(factory) is False
@@ -295,7 +296,10 @@ def test_auto_publish_never_commits_the_review_state(client, make_course, queued
 
 
 def test_pdf_with_unreadable_text_fails_with_an_explanation(client, make_course, monkeypatch):
+    """With OCR switched off (or Tesseract not installed): see test_ocr.py for OCR on."""
     from app.ingest import pipeline
+
+    monkeypatch.setattr(settings, "ocr_enabled", False)
 
     gibberish = " ".join(["Q~¤ ¥§~} yG9<QyHE ­y{ ~{98:8¤"] * 30)
     from app.ingest.pdf_extract import Layout

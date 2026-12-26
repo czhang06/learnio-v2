@@ -27,6 +27,14 @@ jobs:
           cache: pip
           cache-dependency-path: backend/requirements.txt
       - run: pip install -r requirements.txt
+      # The OCR fallback's tests and golden files need Tesseract's English
+      # model (PyMuPDF has Tesseract built in). Fail here rather than let
+      # those tests skip unnoticed.
+      - name: Install Tesseract's English model
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends tesseract-ocr-eng
+          python -c "from app.ingest.pdf_extract import find_tessdata; assert find_tessdata(), 'no tessdata'"
       - run: alembic upgrade head
       - run: pytest --cov=app --cov-report=term-missing
 

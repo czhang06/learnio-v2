@@ -30,9 +30,11 @@ def test_there_is_a_test_set():
 def labelled(request):
     """(questions, the exam's text cut exactly at the labelled questions)."""
     doc = json.loads(request.param.read_text())
+    if ingest_eval.needs_missing_ocr(doc):
+        pytest.skip(f"needs OCR: {ingest_eval.OCR_MISSING}")
     with warnings.catch_warnings():
         warnings.simplefilter("ignore", FutureWarning)
-        text = norm(ingest_eval.extract_text((ingest_eval.PDFS / doc["pdf"]).read_bytes()))
+        text = norm(ingest_eval.document_text(doc["pdf"], bool(doc.get("ocr"))))
     pieces, pos = [], 0
     for q in doc["questions"]:
         start = text.find(norm(q["start"]), pos)
