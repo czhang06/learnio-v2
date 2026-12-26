@@ -560,3 +560,20 @@ def test_split_mark_counts_after_the_number():
     # 18.06 exams total a question's parts in its heading: "1 (4+7=11 pts.)".
     raw = f"1 (4+7=11 pts.) {LONG_A}\n2 (5 + 5 + 6 = 16 pts.) {LONG_B}\n3 (12 pts.) {LONG_C}\n"
     assert segmenter.split_questions(raw) == [f"(4+7=11 pts.) {LONG_A}", f"(5 + 5 + 6 = 16 pts.) {LONG_B}", f"(12 pts.) {LONG_C}"]
+
+
+def test_headers_with_the_page_number_on_alternating_sides_are_one_header():
+    # Left pages print "2 Problem Set 11", right pages "Problem Set 11 3". The
+    # left-page form also looks like a heading ("2 Problem"), which used to
+    # take the place of the real "Problem 2." below it.
+    raw, pages = _paged(
+        ["Problem Set 11", f"Problem 1. {LONG_A}"],
+        ["2 Problem Set 11", f"Problem 2. {LONG_B}"],
+        ["Problem Set 11 3", "   more of the second problem", f"Problem 3. {LONG_C}"],
+        ["4 Problem Set 11", "   more of the third problem"],
+    )
+    assert segmenter.split_questions(raw, pages) == [
+        LONG_A,
+        f"{LONG_B}\nmore of the second problem",
+        f"{LONG_C}\nmore of the third problem",
+    ]

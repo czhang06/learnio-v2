@@ -101,7 +101,13 @@ _LIST_ITEM = re.compile(r"^[ \t]*\d{1,3}[\.\):](?:\s|$)")
 
 
 def _header_key(line: str) -> str:
-    return _NUMBER.sub("#", normalize(line).lower())
+    """A line's text with its numbers ignored. A page number at either end is
+    dropped as well, since books put it outside: "2 Problem Set 1" on left
+    pages and "Problem Set 1 3" on right ones are the same header."""
+    key = _NUMBER.sub("#", normalize(line).lower())
+    if re.match(r"# .*[a-z]", key):
+        return key[2:]
+    return re.sub(r"(?<=[a-z] #) #$", "", key)
 
 
 def running_header_lines(lines: list[str], pages: list[int]) -> set[int]:
