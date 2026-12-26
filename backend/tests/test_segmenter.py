@@ -693,3 +693,23 @@ def test_one_line_items_under_one_setup_are_one_question():
     assert body.endswith("abort.\n\n1. [2 points]: X = 45\n2. [2 points]: X = 60\n3. [2 points]: X = -5")
     assert (first, end) == (0, 8)
     assert found[1][0].startswith("[5 points]: II Control hijacking\n")
+
+
+def test_a_closing_course_feedback_section_is_not_questions():
+    raw = "\n".join(
+        [
+            f"1. [10 points]: {LONG_A}",
+            f"2. [10 points]: {LONG_B}",
+            "IV 6.828",
+            "We’d like to hear your opinions about 6.828, so please answer the following questions.",
+            "3. [2 points]: Which papers did you like best this term, and which would you drop?",
+            "4. [2 points]: Now that you have completed 6.828, what is the best aspect of 6.828?",
+            "End of Quiz",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [f"[10 points]: {LONG_A}", f"[10 points]: {LONG_B}"]
+
+
+def test_end_of_quiz_sign_off_is_stripped():
+    raw = f"1. {LONG_A}\n2. {LONG_B}\n          End of Quiz II\n"
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]

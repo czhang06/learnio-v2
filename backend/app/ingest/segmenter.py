@@ -82,7 +82,8 @@ _NAME_ONLY = re.compile(r"\bwrite\s+your\s+name\b", re.IGNORECASE)
 _MARKS_ANYWHERE = re.compile(r"[\(\[\{]\s*\d{1,3}\s*(?:marks?|points?|pts?)\b", re.IGNORECASE)
 # Sign-offs after the last question: "--- The End ---", "Good luck!".
 _SIGN_OFF = re.compile(
-    r"(?:\s*(?:-{2,}\s*(?:the\s+)?end(?:\s+of\s+\w+)?\s*-{2,}|good\s+luck[!.]*))+\s*$",
+    r"(?:\s*(?:-{2,}\s*(?:the\s+)?end(?:\s+of\s+\w+)?\s*-{2,}|good\s+luck[!.]*"
+    r"|end\s+of\s+(?:the\s+)?(?:quiz|exam|test)(?:[ \t]+[IVX\d]{1,4})?[ \t]*[!.]*))+\s*$",
     re.IGNORECASE,
 )
 _MIN_CHARS = 25
@@ -413,6 +414,10 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
         run = [h] if h is not None else []
     kept.extend(h for h in extras if h.match.start() > chain[0].match.start())
     kept.sort(key=lambda h: h.match.start())
+    feedback = _FEEDBACK_SECTION.search(raw, chain[0].match.start())
+    if feedback and any(h.match.start() < feedback.start() for h in kept):
+        kept = [h for h in kept if h.match.start() < feedback.start()]
+        cuts.append(feedback.start())
     stops = sorted([h.match.start() for h in kept] + cuts)
     ends = [_content_end(raw, h.body_start, next((s for s in stops if s > h.match.start()), len(raw))) for h in kept]
     setups = _setups(raw, kept, ends)
@@ -620,11 +625,19 @@ def _whole_sheet(raw: str) -> list[tuple[str, int, int]]:
 
 # Pages that follow the last question rather than belong to it: scratch paper,
 # tear-off sheets, blank pages and OpenCourseWare's licence footer.
+# A closing course-feedback section ("IV 6.828 / We'd like to hear your
+# opinions about 6.828, so please answer the following questions") is back
+# matter too, and the numbered items in it are not exam questions.
+_FEEDBACK = (
+    r"(?:(?:[IVX]{1,5}|Part[ \t]+\w{1,4})[\.:]?[ \t]+[^\n]{1,40}\n[ \t]*)?"
+    r"We[’']d\s+like\s+to\s+hear\s+your\s+(?:opinions|feedback|thoughts)\b"
+)
 _BACK_MATTER = re.compile(
     r"^[ \t]*(?:SCRATCH\s+PAPER\b|(?:This\s+is\s+a\s+tear|Tear)[\s-]*off\s+sheets?\b|Blank(?:,\s*final)?\s+page\b"
-    r"|This\s+page\s+(?:is\s+)?left\s+(?:almost\s+)?blank|MIT\s+OpenCourseWare[ \t]*$)",
+    r"|This\s+page\s+(?:is\s+)?left\s+(?:almost\s+)?blank|MIT\s+OpenCourseWare[ \t]*$|" + _FEEDBACK + ")",
     re.MULTILINE,
 )
+_FEEDBACK_SECTION = re.compile(r"^[ \t]*" + _FEEDBACK, re.MULTILINE)
 
 
 def _before_back_matter(text: str) -> str:
