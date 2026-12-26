@@ -1003,3 +1003,37 @@ def test_an_answer_key_after_the_questions_is_not_questions():
 def test_a_question_asking_for_answers_is_kept():
     raw = f"1. {LONG_A}\nAnswers: write them in the boxes below.\n2. {LONG_B}\n"
     assert segmenter.split_questions(raw)[0].endswith("Answers: write them in the boxes below.")
+
+
+def test_problem_headings_that_open_each_page_are_not_headers():
+    # Each problem starts a page with "Problem N" alone on its line: the
+    # number changes like a page number would, but it is the heading.
+    raw, pages = _paged(
+        ["Final exam", "Problem 1", f"  {LONG_A}", "     1"],
+        ["Problem 2", f"  {LONG_B}", "     2"],
+        [f"  {LONG_B} Continued.", "     3"],
+        ["Problem 3", f"  {LONG_C}", "     4"],
+    )
+    assert segmenter.split_questions(raw, pages) == [LONG_A, f"{LONG_B}\n{LONG_B} Continued.", LONG_C]
+
+
+def test_a_problem_heading_repeated_over_its_pages_is_a_header():
+    raw, pages = _paged(
+        ["Problem 1", f"  1. {LONG_A}"],
+        ["Problem 1", f"  2. {LONG_B}"],
+        ["Problem 1", f"  3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == {0, 2, 4}
+
+
+def test_asking_for_your_name_and_id_is_not_a_question():
+    raw = "\n".join(
+        [
+            "Problem 1: your information",
+            "1.1. Your name and MIT ID:",
+            "1.2. The grade you would give to yourself + brief justification:",
+            f"Problem 2 {LONG_A} {LONG_B}",
+            f"Problem 3 {LONG_C} {LONG_B}",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [f"{LONG_A} {LONG_B}", f"{LONG_C} {LONG_B}"]

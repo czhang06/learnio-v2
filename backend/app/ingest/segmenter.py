@@ -85,7 +85,7 @@ _INSTRUCTION = re.compile(
     re.IGNORECASE | re.DOTALL,
 )
 _TEAR_OFF = re.compile(r"\btear[\s-]*off\b", re.IGNORECASE)
-_NAME_ONLY = re.compile(r"\bwrite\s+your\s+name\b", re.IGNORECASE)
+_NAME_ONLY = re.compile(r"\bwrite\s+your\s+name\b|^\W*(?:\w+\W+){0,3}your\s+name\s+and\b", re.IGNORECASE | re.MULTILINE)
 _MARKS_ANYWHERE = re.compile(r"[\(\[\{]\s*\d{1,3}\s*(?:marks?|points?|pts?)\b", re.IGNORECASE)
 # Sign-offs after the last question: "--- The End ---", "Good luck!".
 _SIGN_OFF = re.compile(
@@ -106,6 +106,10 @@ _HEADER_WORD = re.compile(r"[a-z]{2}")
 _PAGE_NUMBER = re.compile(r"^[^\w#]*(?:page[ \t]*)?#(?:[ \t]*(?:of|/)[ \t]*#)?[^\w#]*$")
 _NUMBER = re.compile(r"\d+")
 _LIST_ITEM = re.compile(r"^[ \t]*\d{1,3}[\.\):](?:\s|$)")
+# "Problem 2" alone at the top of a page is the problem's heading, not a
+# header whose number changes like a page number's: it is a header only if
+# the same number is repeated ("Problem 2" again over its second page).
+_KEYWORD_LINE = re.compile(r"^[ \t]*(?:Problem|Question|Exercise)[ \t]+\d+[ \t]*[:.]?[ \t]*$", re.I)
 
 
 def _header_key(line: str) -> str:
@@ -143,6 +147,8 @@ def running_header_lines(lines: list[str], pages: list[int]) -> set[int]:
     for i, k in keys.items():
         if _LIST_ITEM.match(lines[i]):
             continue
+        if _KEYWORD_LINE.match(lines[i]):
+            keys[i] = normalize(lines[i]).lower()
         number = _NUMBER.search(lines[i])
         if number and _PAGE_NUMBER.match(k):
             # A page number must keep step with the pages, so a stray number
