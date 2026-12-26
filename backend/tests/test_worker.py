@@ -101,16 +101,16 @@ def test_only_documents_in_review_can_be_published(client, make_course):
 def test_unexpected_error_fails_the_job_and_retry_reruns_it(client, make_course, queued, factory, monkeypatch):
     make_course()
     doc_id = upload(client, make_pdf()).json()["id"]
-    real = segmenter.split_questions_with_lines
+    real = segmenter.segment_questions
 
     def boom(text, pages=None):
         raise RuntimeError("segmenter exploded")
 
-    monkeypatch.setattr(segmenter, "split_questions_with_lines", boom)
+    monkeypatch.setattr(segmenter, "segment_questions", boom)
     worker.run_once(factory)
     assert (status(client, doc_id)["status"], status(client, doc_id)["error"]) == ("failed", "segmenter exploded")
 
-    monkeypatch.setattr(segmenter, "split_questions_with_lines", real)
+    monkeypatch.setattr(segmenter, "segment_questions", real)
     retried = client.post(f"/api/documents/{doc_id}/retry").json()
     assert (retried["status"], retried["error"]) == ("queued", None)
     worker.run_once(factory)

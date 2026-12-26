@@ -4,6 +4,7 @@ import { imageUrl } from "@/lib/api";
 import { useAccount } from "@/lib/account";
 import type { Question, Result } from "@/lib/api";
 import { formatMarks, parseQuestion } from "@/lib/questionFormat";
+import type { Block } from "@/lib/questionFormat";
 
 interface Props {
   question: Question;
@@ -41,6 +42,22 @@ const MARKS: {
   },
 ];
 
+/** Setup the exam printed once, before an earlier question, that this
+ * question depends on too: the code listing or scenario it asks about. */
+function SharedSetup({ blocks }: { blocks: Block[] }) {
+  return (
+    <section
+      className="question-context"
+      aria-label="Setup shared with earlier questions"
+    >
+      <p className="question-context-label">
+        Setup, shared with earlier questions
+      </p>
+      <QuestionText blocks={blocks} />
+    </section>
+  );
+}
+
 /** The oval you fill in on an answer sheet; the button's label says the rest. */
 function Oval() {
   return <span className="mark-oval" aria-hidden="true" />;
@@ -53,6 +70,10 @@ export default function QuestionItem({
   onMark,
 }: Props) {
   const parsed = useMemo(() => parseQuestion(question.text), [question.text]);
+  const context = useMemo(
+    () => (question.context ? parseQuestion(question.context).blocks : null),
+    [question.context],
+  );
   const account = useAccount();
   const [saveError, setSaveError] = useState(false);
   // The printed image didn't load (the API went away, or the file is
@@ -139,6 +160,9 @@ export default function QuestionItem({
                 alt={
                   "Question " +
                   number +
+                  (context
+                    ? ", below the setup it shares with earlier questions"
+                    : "") +
                   ": " +
                   question.text.replace(/\s+/g, " ").slice(0, 300)
                 }
@@ -153,11 +177,13 @@ export default function QuestionItem({
             </div>
             <details className="question-as-text no-print">
               <summary>Show as text</summary>
+              {context && <SharedSetup blocks={context} />}
               <QuestionText blocks={parsed.blocks} />
             </details>
           </>
         ) : (
           <>
+            {context && <SharedSetup blocks={context} />}
             {parsed.marks && (
               <span className="question-marks">
                 {formatMarks(parsed.marks)}

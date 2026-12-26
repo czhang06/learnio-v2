@@ -577,6 +577,22 @@ body {
     color: var(--muted);
   }
 
+  /* Setup a question shares with earlier ones, set apart above it. */
+  .question-context {
+    max-width: 46rem;
+    margin-bottom: 1rem;
+    padding-left: 0.875rem;
+    border-left: 3px solid var(--line-strong);
+  }
+  .question-context-label {
+    margin-bottom: 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
   .q-text {
     max-width: 46rem;
     font-family:

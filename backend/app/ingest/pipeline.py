@@ -46,21 +46,27 @@ def stage_questions(session: Session, doc: Document, data: bytes) -> None:
     if looks_unreadable(layout.text):
         raise IngestError(UNREADABLE)
 
-    found = segmenter.split_questions_with_lines(layout.text, [line.page for line in layout.lines])
+    found = segmenter.segment_questions(layout.text, [line.page for line in layout.lines])
     if not found:
         raise IngestError(NO_QUESTIONS)
-    pieces = [body for body, _, _ in found]
+    pieces = [q.text for q in found]
     images = _images(data, layout, found)
 
     course = session.get(Course, doc.course_id)
-    labels = segmenter.tag_topics_with_llm(pieces, [t.name for t in course.topics])
+    # A question's shared setup names its subject as often as the question does.
+    labels = segmenter.tag_topics_with_llm(
+        [q.context + "\n\n" + q.text if q.context else q.text for q in found], [t.name for t in course.topics]
+    )
 
     doc.drafts.clear()
     session.flush()
     hashes = []
     storage = get_storage()
-    for position, (piece, names, image) in enumerate(zip(pieces, labels, images, strict=True)):
-        digest = segmenter.text_hash(piece)
+    for position, (q, names, image) in enumerate(zip(found, labels, images, strict=True)):
+        piece = q.text
+        # Shared setup is part of what makes a question itself: "What is the
+        # minimum number of bytes...?" under two different listings is two questions.
+        digest = segmenter.text_hash(q.context + "\n\n" + piece if q.context else piece)
         hashes.append(digest)
         image_key, size = None, (None, None)
         if image is not None:
@@ -73,6 +79,7 @@ def stage_questions(session: Session, doc: Document, data: bytes) -> None:
             DraftQuestion(
                 position=position,
                 text=piece,
+                context=q.context or None,
                 text_hash=digest,
                 topic_names=list(names),
                 image_key=image_key,
@@ -93,7 +100,7 @@ def _images(data: bytes, layout, found) -> list[WebImage | None]:
     """An image cropped from the PDF for each question; without them the
     questions still have text."""
     try:
-        return render_questions(data, layout.lines, [(first, end) for _, first, end in found])
+        return render_questions(data, layout.lines, [(q.first, q.end) for q in found], [q.context_lines for q in found])
     except Exception:
         log.exception("Rendering question images failed")
         return [None] * len(found)

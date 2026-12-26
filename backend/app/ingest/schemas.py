@@ -14,5 +14,6 @@ class DraftOut(BaseModel):
     model_config = ConfigDict(from_attributes=True)
     position: int
     text: str
+    context: str | None = None  # setup shared with earlier questions, shown above this one
     topic_names: list[str]
     image_key: str | None = None

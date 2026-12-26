@@ -99,6 +99,7 @@ class DraftQuestion(Base):
     document_id: Mapped[int] = mapped_column(ForeignKey("documents.id", ondelete="CASCADE"), index=True)
     position: Mapped[int] = mapped_column(Integer)
     text: Mapped[str] = mapped_column(Text)
+    context: Mapped[str | None] = mapped_column(Text)  # setup shared with earlier questions, shown above
     text_hash: Mapped[str] = mapped_column(String(64))
     topic_names: Mapped[list[str]] = mapped_column(ARRAY(String(120)), default=list)
     image_key: Mapped[str | None] = mapped_column(String(255))
@@ -116,6 +117,9 @@ class Question(Base):
     course_id: Mapped[int] = mapped_column(ForeignKey("courses.id", ondelete="CASCADE"))
     document_id: Mapped[int | None] = mapped_column(ForeignKey("documents.id", ondelete="SET NULL"))
     text: Mapped[str] = mapped_column(Text)
+    # Setup printed before an earlier question that this one depends on too
+    # (the code it asks about), shown above it; None when it has none.
+    context: Mapped[str | None] = mapped_column(Text)
     text_hash: Mapped[str] = mapped_column(String(64))
     image_key: Mapped[str | None] = mapped_column(String(255))  # PNG of the question's region of its PDF
     image_width: Mapped[int | None] = mapped_column(Integer)  # CSS px to show it at
