@@ -261,6 +261,26 @@ def text_hash(text: str) -> str:
     return hashlib.sha256(normalize(text).lower().encode()).hexdigest()
 
 
+def _join_marks_line(body: str) -> str:
+    """Join a question's text to a mark count left alone on the first line.
+
+    "7. [6 points]: Suggest a solution..." is printed on one line, but the
+    extractor can put the text a little lower, as a line of its own that
+    keeps the column it started at, far right of the lines that follow. The
+    text goes back after the marks. A line no deeper than the rest (options
+    "A. True / False", code), a part "(a) [8 pts] ..." and a stray symbol of
+    a formula stay where they are.
+    """
+    lines = body.split("\n")
+    if len(lines) < 3 or not _BODY_MARKS.fullmatch(lines[0]) or not lines[1].strip():
+        return body
+    rest = [len(line) - len(line.lstrip()) for line in lines[2:] if line.strip()]
+    deeper = len(lines[1]) - len(lines[1].lstrip()) - min(rest, default=0)
+    if not rest or deeper < _SETUP_OUTDENT or _ITEM_LABEL.match(lines[1]) or not re.search(r"[A-Za-z]{3}", lines[1]):
+        return body
+    return "\n".join([lines[0].rstrip() + " " + lines[1].strip(), *lines[2:]])
+
+
 def _marks_prefix(marks: str | None) -> str:
     """Restate margin marks the way a question body conventionally opens."""
     if not marks:
@@ -552,7 +572,7 @@ def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]
             hang = begin - (max(raw.rfind("\n", 0, begin), raw.rfind("\f", 0, begin)) + 1)
             body = clean_layout(_SIGN_OFF.sub("", without_headers(raw[begin:end], begin)), hang)
             body = re.sub(r"^[,;:]\s*", "", body)  # "Quiz 1, Question 1, Rules": drop the joining comma
-            body = _marks_prefix(m["marks"]) + body
+            body = _join_marks_line(_marks_prefix(m["marks"]) + body)
         if k in setups:
             start = setups[k]
             setup = setup_texts[k]

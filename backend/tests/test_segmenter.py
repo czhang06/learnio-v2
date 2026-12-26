@@ -957,3 +957,29 @@ def test_a_section_heading_without_a_word_still_starts_the_next_setup():
     found = segmenter.segment_questions(raw)
     assert not found[3].text.endswith("II E1000")
     assert found[4].text.startswith("[3 points]: II E1000\nThe same origin policy")
+
+
+def test_text_printed_beside_a_lone_mark_count_joins_it():
+    raw = "\n".join(
+        [
+            "     6. [6 points]: Why does xv6 hold the lock while it scans the process table?",
+            "     Explain briefly.",
+            "     7. [6 points]:",
+            "                   Suggest a solution to the link problem that achieves the performance of",
+            "     embedded inodes without sacrificing correctness.",
+            "     8. [6 points]:",
+            "  A. True / False  The kernel can always tell which process caused a page fault.",
+            "  B. True / False  The kernel can always tell which instruction caused a page fault.",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert bodies[1] == (
+        "[6 points]: Suggest a solution to the link problem that achieves the performance of\n"
+        "embedded inodes without sacrificing correctness."
+    )
+    assert bodies[2].startswith("[6 points]:\nA. True / False")  # options keep their own lines
+
+
+def test_a_part_after_a_lone_mark_count_keeps_its_line():
+    raw = "Problem 1. [15 points]\n (a) [8 pts] Find a number x such that 11x = 1 (mod 113).\n(b) [7 pts] Find y.\nProblem 2. [5 points] Prove that the sum of two even numbers is even."
+    assert segmenter.split_questions(raw)[0].startswith("[15 points]\n")
