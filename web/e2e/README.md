@@ -10,11 +10,13 @@ What they cover:
   practice exam that keeps its marks across tabs and refreshes, the Courses
   menu, the wordmark, 404s, and that visitors are not offered uploads.
 - `account.spec.ts`: sign-in and its errors, following and unfollowing, and
-  the saved-questions view.
+  the Saved only toggle (kept in the URL, narrowed by topic, turned off
+  again).
 - `practice.spec.ts`: a practice exam from start to finish (generate, mark,
   clear a mark, hand in, results by topic, retry the misses, reopen from the
-  history), a visitor's unmarked exam, exams on one topic, and that an exam
-  stays with its course.
+  history), a visitor's unmarked exam, exams on one topic, that an exam
+  stays with its course, and the question asked before handing in with
+  questions unmarked.
 - `course.spec.ts`: the MIT 18.06 pages: questions as printed images with a
   text version, Show more to the end of the course, arrow keys through the
   topics, topic links, and an unknown topic.
@@ -28,8 +30,13 @@ What they cover:
   in, a whole practice exam with the keyboard alone, and that the Courses
   menu closes when Tab moves focus out of it.
 - `accessibility.spec.ts`: axe (WCAG 2.2 AA and best practices) on every page
-  of both courses and on a marked, handed-in exam, in light and dark mode.
-- `phone.spec.ts`: the Courses menu and sideways scrolling on a phone.
+  of both courses, on a marked, handed-in exam (and its hand-in question),
+  and with the image viewer open, in light and dark mode.
+- `viewer.spec.ts`: the full-screen viewer for a printed question: Enlarge
+  and a tap open it, focus stays inside, Escape and Close shut it and return
+  focus, Fit to screen.
+- `phone.spec.ts`: the Courses menu, sideways scrolling, the one-row top bar,
+  and reading a printed question full screen on a phone.
 
 ## Running them locally
 

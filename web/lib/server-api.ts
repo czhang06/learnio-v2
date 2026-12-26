@@ -45,3 +45,7 @@ export function serverListQuestions(code: string, topic: string | undefined) {
   if (topic) params.set("topic", topic);
   return get<QuestionPage>("/api/questions?" + params.toString());
 }
+
+/** Whether the API refuses writes without the admin key (the public demo).
+ * Null when it did not answer. */
+export const serverGetMode = () => get<{ read_only: boolean }>("/api/mode");

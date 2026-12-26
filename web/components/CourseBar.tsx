@@ -34,6 +34,7 @@ function CourseMenu({
   const root = useRef<HTMLDivElement>(null);
   const button = useRef<HTMLButtonElement>(null);
   const pathname = usePathname();
+  const current = courses.find((c) => c.code === selected)?.code;
 
   useEffect(() => setOpen(false), [pathname]);
   useEffect(() => {
@@ -75,12 +76,15 @@ function CourseMenu({
       <button
         ref={button}
         type="button"
-        className="course-menu-button"
+        className={"course-menu-button" + (current ? " has-current" : "")}
         aria-expanded={open}
         aria-controls="course-menu"
         onClick={() => setOpen((o) => !o)}
       >
-        Courses
+        <span className="course-menu-label">Courses</span>
+        {/* On a phone the bar has no room for course links: the button
+            names the course you're on instead. */}
+        {current && <span className="course-menu-current">{current}</span>}
         <svg aria-hidden="true" width="10" height="6" viewBox="0 0 10 6">
           <path
             d="M1 1l4 4 4-4"
@@ -124,6 +128,7 @@ function CourseMenu({
 
 export default function CourseBar({ courses: loaded, selected }: Props) {
   const router = useRouter();
+  const pathname = usePathname();
   const { canEdit } = useCanEdit();
   const { following } = useAccount();
   const courses = loaded ?? [];
@@ -201,7 +206,11 @@ export default function CourseBar({ courses: loaded, selected }: Props) {
           )}
         </nav>
 
-        <Link href="/guide" className="topbar-link">
+        <Link
+          href="/guide"
+          className="topbar-link"
+          aria-current={pathname === "/guide" ? "page" : undefined}
+        >
           <span className="wide-only">How it works</span>
           <span className="narrow-only">Help</span>
         </Link>

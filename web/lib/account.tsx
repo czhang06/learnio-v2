@@ -33,8 +33,9 @@ interface Account {
   me: Me | null;
   following: Set<string>;
   saved: Set<number>;
-  /** False until sign-in is set up (no providers, or NextAuth not configured). */
-  canSignIn: boolean;
+  /** Whether sign-in is set up (no providers, or NextAuth not configured,
+   * is false); null until the providers are known. */
+  canSignIn: boolean | null;
   follow: (code: string, on: boolean) => Promise<void>;
   save: (questionId: number, on: boolean) => Promise<void>;
   signIn: () => void;
@@ -57,7 +58,7 @@ function AccountProvider({ children }: { children: ReactNode }) {
   setApiToken(token);
 
   const [me, setMe] = useState<Me | null>(null);
-  const [canSignIn, setCanSignIn] = useState(false);
+  const [canSignIn, setCanSignIn] = useState<boolean | null>(null);
   const [providerIds, setProviderIds] = useState<string[]>([]);
 
   useEffect(() => {

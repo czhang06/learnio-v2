@@ -162,3 +162,58 @@ test("another course's practice page does not show this course's exam", async ({
   await page.waitForURL(/MIT-6\.006\/practice/);
   await expect(page.locator(".sheet")).toHaveCount(0);
 });
+
+test("handing in with unmarked questions asks first", async ({ page }) => {
+  await page.goto("/c/MIT-18.06/practice");
+  await signIn(page);
+  await generate(page, 3);
+  await page.waitForURL(/attempt=\d+/);
+  await markAs(page, 1, "Got it");
+
+  const handIn = page.getByRole("button", { name: "Hand it in" });
+  await handIn.click();
+  // Not handed in yet: an inline question, with focus on it.
+  const question = page.locator("#handin-confirm-text");
+  await expect(question).toBeFocused();
+  await expect(question).toContainText("2 questions aren't marked yet");
+  await expect(page.getByRole("heading", { name: "Results" })).toHaveCount(0);
+
+  // Escape backs out, and focus returns to Hand it in.
+  await page.keyboard.press("Escape");
+  await expect(question).toHaveCount(0);
+  await expect(handIn).toBeFocused();
+
+  // Go to question 2 takes you to the first unmarked question's marks.
+  await handIn.click();
+  await page.getByRole("button", { name: "Go to question 2" }).click();
+  await expect(
+    marks(page, 2).getByRole("button", { name: "Got it" }),
+  ).toBeFocused();
+
+  // Marking the rest drops the question; then handing in goes straight through.
+  await markAs(page, 2, "Missed it");
+  await handIn.click();
+  await expect(page.locator("#handin-confirm-text")).toContainText(
+    "1 question isn't marked yet",
+  );
+  await markAs(page, 3, "Skipped");
+  await expect(page.locator("#handin-confirm-text")).toHaveCount(0);
+  await handIn.click();
+  await expect(page.getByRole("heading", { name: "Results" })).toBeFocused();
+});
+
+test("Hand it in anyway hands in with the blanks as not marked", async ({
+  page,
+}) => {
+  await page.goto("/c/MIT-18.06/practice");
+  await signIn(page);
+  await generate(page, 2);
+  await page.waitForURL(/attempt=\d+/);
+  await markAs(page, 1, "Got it");
+  await page.getByRole("button", { name: "Hand it in" }).click();
+  await page.getByRole("button", { name: "Hand it in anyway" }).click();
+  await expect(page.getByRole("heading", { name: "Results" })).toBeFocused();
+  await expect(page.locator(".results-score")).toHaveText(
+    "1 of 1 right, 1 not marked",
+  );
+});
