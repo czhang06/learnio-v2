@@ -54,9 +54,12 @@ _HEADING = re.compile(
     re.IGNORECASE | re.MULTILINE,
 )
 # Credit lines: "Textbook problems are courtesy of Athena Scientific, and are
-# used with permission." and figure credits such as "Image by MIT OpenCourseWare."
+# used with permission.", figure credits such as "Image by MIT OpenCourseWare."
+# and OpenCourseWare's note "This course makes use of Athena, MIT's UNIX-based
+# computing environment. OCW does not provide access to this environment."
 _CREDIT_LINE = re.compile(
-    r"^[^\n]*\bare\s+used\s+with\s+permission\b[^\n]*$|^[ \t]*Image\s+by\s+MIT\s+OpenCourseWare\.?[ \t]*$",
+    r"^[^\n]*\bare\s+used\s+with\s+permission\b[^\n]*$|^[ \t]*Image\s+by\s+MIT\s+OpenCourseWare\.?[ \t]*$"
+    r"|^[^\n]*\bOCW\s+does\s+not\s+provide\s+access\s+to\s+this\s+environment\b[^\n]*$",
     re.IGNORECASE | re.MULTILINE,
 )
 _MARK_COUNT = re.compile(r"(\d{1,3})[ \t]*(marks?|points?|pts?)", re.IGNORECASE)
@@ -107,8 +110,14 @@ def _header_key(line: str) -> str:
     pages and "Problem Set 1 3" on right ones are the same header."""
     key = _NUMBER.sub("#", normalize(line).lower())
     if re.match(r"# .*[a-z]", key):
-        return key[2:]
-    return re.sub(r"(?<=[a-z] #) #$", "", key)
+        key = key[2:]
+    else:
+        key = re.sub(r"(?<=[a-z] #) #$|(?<=[a-z]:) #$", "", key)  # "Problem Set 1 3", "Your name: 3"
+    if _HEADER_WORD.search(key):
+        # Word order is ignored too: facing pages may print the same fields
+        # the other way round ("2 Your name: Quiz 1" and "Quiz 1 Your name: 3").
+        key = " ".join(sorted(key.split()))
+    return key
 
 
 def running_header_lines(lines: list[str], pages: list[int]) -> set[int]:
@@ -163,7 +172,53 @@ def running_header_lines(lines: list[str], pages: list[int]) -> set[int]:
             edges[page] = [lo, hi]
         if not peeled:
             break
-    return found
+    return found | _title_headers(lines, by_page, edges, found)
+
+
+_TITLE_LINES = 6  # lines at the top of the first page that may hold the document's title
+
+
+def _names_title(words: list[str], title: list[str]) -> bool:
+    """Whether `words` are the start or end of a title line and make up at
+    least half of it: "Recitation 13" of "Problems for Recitation 13", but not
+    "brief justification." of a sentence that happens to end that way."""
+    n = len(words)
+    return 2 * n >= len(title) and (title[:n] == words or title[-n:] == words)
+
+
+def _title_headers(lines: list[str], by_page: dict[int, list[int]], edges, found: set[int]) -> set[int]:
+    """Headers that appear only once because the document has a single inner
+    page: a line at the edge of a later page that repeats the document's own
+    title, with a page number at either end ("Recitation 13 2" under the
+    title "Problems for Recitation 13", "Problem Set 7" and a "2" beside it).
+    """
+    if len(by_page) < 2:
+        return set()
+    pages = sorted(by_page)
+    titles = [
+        normalize(lines[i]).lower().split()
+        for i in by_page[pages[0]][:_TITLE_LINES]
+        if i not in found and not _HEADING.match(lines[i])
+    ]
+    out: set[int] = set()
+    for page in pages[1:]:
+        ids = by_page[page]
+        lo, hi = edges[page]
+        edge = [i for i in ids[lo : lo + 2] + ids[max(lo + 2, hi - 2) : hi] if not _LIST_ITEM.match(lines[i])]
+        for i in edge:
+            words = normalize(lines[i]).lower().split()
+            if words and words[0] in (str(page), str(page + 1)):
+                words = words[1:]
+            elif words and words[-1] in (str(page), str(page + 1)):
+                words = words[:-1]
+            text = " ".join(words)
+            if len(words) >= 2 and _HEADER_WORD.search(text) and any(_names_title(words, t) for t in titles):
+                out.add(i)
+                # The page number printed on a line of its own beside it.
+                for j in (ids[ids.index(i) - 1] if ids.index(i) else None, ids[ids.index(i) + 1] if ids.index(i) + 1 < len(ids) else None):
+                    if j is not None and normalize(lines[j]) in (str(page), str(page + 1)):
+                        out.add(j)
+    return out
 
 
 def normalize(text: str) -> str:

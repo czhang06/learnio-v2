@@ -728,3 +728,46 @@ def test_numbered_code_lines_do_not_outrun_the_questions():
         ]
     )
     assert segmenter.split_questions(raw) == [f"[7 points]: {LONG_A}", f"[5 points]: {LONG_B}", f"[5 points]: {LONG_C}"]
+
+
+def test_headers_with_their_fields_in_either_order_are_one_header():
+    # Facing pages: "2 Your name: Quiz 1 (March 14)" and "Quiz 1 (March 14) Your name: 3".
+    raw, pages = _paged(
+        ["Your name:", f"1. {LONG_A}"],
+        ["2 Your name: Quiz 1 (March 14, 2016)", "   more of the first problem", f"2. {LONG_B}"],
+        ["Quiz 1 (March 14, 2016) Your name: 3", f"3. {LONG_C}"],
+        ["4 Your name: Quiz 1 (March 14, 2016)", "   more of the third problem"],
+        ["Quiz 1 (March 14, 2016) Your name: 5", "   and the end of it"],
+    )
+    assert segmenter.split_questions(raw, pages) == [
+        f"{LONG_A}\nmore of the first problem",
+        LONG_B,
+        f"{LONG_C}\nmore of the third problem\nand the end of it",
+    ]
+
+
+def test_a_header_on_the_only_inner_page_is_removed_when_it_repeats_the_title():
+    raw, pages = _paged(
+        ["6.042 Mathematics for Computer Science", "Problems for Recitation 13", "1 Asymptotic Notation", LONG_A],
+        ["Recitation 13 2", "2 Asymptotic Equivalence", LONG_B, "It ends with a brief justification."],
+    )
+    assert segmenter.split_questions(raw, pages) == [
+        f"Asymptotic Notation\n{LONG_A}",
+        f"Asymptotic Equivalence\n{LONG_B}\nIt ends with a brief justification.",
+    ]
+
+
+def test_a_line_that_only_shares_words_with_the_title_is_kept():
+    raw, pages = _paged(
+        ["Final exam", "The grade you would give yourself, with a brief justification.", f"1. {LONG_A}"],
+        ["brief justification.", f"2. {LONG_B}"],
+    )
+    assert segmenter.split_questions(raw, pages) == [f"{LONG_A}\nbrief justification.", LONG_B]
+
+
+def test_the_ocw_athena_note_is_removed_from_question_text():
+    raw = (
+        f"1. {LONG_A}\nThis course makes use of Athena, MIT's UNIX-based computing environment. "
+        f"OCW does not provide access to this environment.\n2. {LONG_B}\n"
+    )
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
