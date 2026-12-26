@@ -771,3 +771,13 @@ def test_the_ocw_athena_note_is_removed_from_question_text():
         f"OCW does not provide access to this environment.\n2. {LONG_B}\n"
     )
     assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+def test_tag_topics_by_keyword_reads_ligatures():
+    # PDFs often print "fl" as one character: "overﬂow".
+    question = "Explain how a stack buffer over\ufb02ow lets an attacker overwrite the return address."
+    assert segmenter.tag_topics_by_keyword(question, ["buffer overflow", "sandboxing"]) == ["buffer overflow"]
+
+
+def test_tag_topics_by_keyword_matches_across_a_line_break():
+    assert segmenter.tag_topics_by_keyword("A buffer\n   overflow in the parser", ["Buffer Overflow"]) == ["Buffer Overflow"]

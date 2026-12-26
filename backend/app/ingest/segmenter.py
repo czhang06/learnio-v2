@@ -10,6 +10,7 @@ keyword matching against the course's known topics otherwise.
 import hashlib
 import json
 import re
+import unicodedata
 from dataclasses import dataclass
 
 from ..config import settings
@@ -728,9 +729,15 @@ def _content_end(raw: str, begin: int, end: int) -> int:
     return begin + len("\n".join(lines))
 
 
+def _fold(text: str) -> str:
+    """Text for keyword matching: ligatures and other compatibility forms
+    spelled out ("overﬂow" is "overflow"), case and spacing ignored."""
+    return normalize(unicodedata.normalize("NFKC", text)).casefold()
+
+
 def tag_topics_by_keyword(question: str, topics: list[str]) -> list[str]:
-    lowered = question.lower()
-    return [t for t in topics if t.lower() in lowered]
+    folded = _fold(question)
+    return [t for t in topics if _fold(t) in folded]
 
 
 def tag_topics_with_llm(questions: list[str], topics: list[str]) -> list[list[str]]:
