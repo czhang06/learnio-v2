@@ -66,6 +66,11 @@ function CourseMenu({
           button.current?.focus();
         }
       }}
+      onBlur={(e) => {
+        // Keyboard focus leaving the menu closes it, like a click outside does.
+        const next = e.relatedTarget as Node | null;
+        if (open && next && !root.current?.contains(next)) setOpen(false);
+      }}
     >
       <button
         ref={button}

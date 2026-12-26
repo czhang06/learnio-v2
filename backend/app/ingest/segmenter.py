@@ -9,10 +9,13 @@ keyword matching against the course's known topics otherwise.
 
 import hashlib
 import json
+import logging
 import re
 from dataclasses import dataclass
 
 from ..config import settings
+
+log = logging.getLogger(__name__)
 
 # A new question begins at the start of a line (or of a page: PDF extractors
 # emit "\f" at page breaks, which "^" alone does not treat as a line start) with:
@@ -536,10 +539,17 @@ def tag_topics_with_llm(questions: list[str], topics: list[str]) -> list[list[st
         "in the same order.\n\nQuestions:\n"
         + "\n".join(f"{i + 1}. {normalize(q)[:400]}" for i, q in enumerate(questions))
     )
-    response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
+    keyword = [tag_topics_by_keyword(q, topics) for q in questions]
     try:
+        response = client.models.generate_content(model=settings.gemini_model, contents=prompt)
         labels = json.loads(re.sub(r"^```(?:json)?|```$", "", response.text.strip(), flags=re.MULTILINE))
-        allowed = set(topics)
-        return [[t for t in row if t in allowed] for row in labels][: len(questions)]
-    except (ValueError, TypeError):
-        return [tag_topics_by_keyword(q, topics) for q in questions]
+    except Exception as exc:  # quota, network, bad key or unparseable reply: tagging must not fail the upload
+        log.warning("topic tagging fell back to keywords: %s", exc)
+        return keyword
+    if not isinstance(labels, list):
+        return keyword
+    allowed = set(topics)
+    rows = [[t for t in row if t in allowed] if isinstance(row, list) else None for row in labels[: len(questions)]]
+    # A short reply or a malformed row falls back to keywords for those questions, so none are lost.
+    rows += [None] * (len(questions) - len(rows))
+    return [row if row is not None else keyword[i] for i, row in enumerate(rows)]

@@ -6,6 +6,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 import type { ReactNode } from "react";
@@ -74,6 +75,8 @@ function AccountProvider({ children }: { children: ReactNode }) {
     };
   }, []);
   const [saved, setSavedIds] = useState<Set<number>>(new Set());
+  // Saves made before the first list of saved questions arrives, so that list can't undo them.
+  const edits = useRef<Map<number, boolean> | null>(null);
   const signedIn = status === "authenticated" && token !== null;
 
   useEffect(() => {
@@ -86,9 +89,19 @@ function AccountProvider({ children }: { children: ReactNode }) {
     getMe()
       .then((m) => !cancelled && setMe(m))
       .catch(() => !cancelled && setMe(null));
+    edits.current = new Map();
     listSaved()
-      .then((qs) => !cancelled && setSavedIds(new Set(qs.map((q) => q.id))))
-      .catch(() => undefined);
+      .then((qs) => {
+        if (cancelled) return;
+        // A save or unsave made while this list was loading wins over it.
+        const ids = new Set(qs.map((q) => q.id));
+        edits.current?.forEach((on, id) => (on ? ids.add(id) : ids.delete(id)));
+        edits.current = null;
+        setSavedIds(ids);
+      })
+      .catch(() => {
+        edits.current = null;
+      });
     return () => {
       cancelled = true;
     };
@@ -102,6 +115,7 @@ function AccountProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const save = useCallback(async (questionId: number, on: boolean) => {
+    edits.current?.set(questionId, on);
     setSavedIds((prev) => {
       const next = new Set(prev);
       if (on) next.add(questionId);
@@ -111,6 +125,7 @@ function AccountProvider({ children }: { children: ReactNode }) {
     try {
       await setSaved(questionId, on);
     } catch (err) {
+      edits.current?.set(questionId, !on);
       setSavedIds((prev) => {
         const next = new Set(prev);
         if (on) next.delete(questionId);

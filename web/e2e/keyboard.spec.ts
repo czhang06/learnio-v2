@@ -178,11 +178,9 @@ test("sign-in and sign-out are reachable by keyboard", async ({ page }) => {
   await expect(signOut).toBeFocused();
 });
 
-// BUG: the Courses menu closes on a click outside it, but not when keyboard
-// focus leaves it. Tabbing past the last course leaves the panel open over
-// the page while focus moves on underneath it (WCAG 2.4.11, focus not
-// obscured). Expected to fail until CourseMenu closes on focusout.
-test.fail(
+// Tabbing past the last course must close the panel, or it stays open over
+// the page while focus moves on underneath it (WCAG 2.4.11).
+test(
   "the Courses menu closes when Tab moves focus out of it",
   async ({ page }) => {
     await page.goto("/c/MIT-18.06");
@@ -192,10 +190,10 @@ test.fail(
     const menu = page.locator("#course-menu");
     const links = await menu.getByRole("link").count();
     for (let i = 0; i <= links; i++) await page.keyboard.press("Tab");
-    // Focus is now past the last course link.
-    expect(
-      await menu.evaluate((el) => el.contains(document.activeElement)),
-    ).toBe(false);
+    // Focus is now past the last course link, and the panel has closed.
     await expect(menu).toHaveCount(0, { timeout: 3_000 });
+    expect(
+      await page.evaluate(() => document.activeElement?.closest(".course-menu") === null),
+    ).toBe(true);
   },
 );

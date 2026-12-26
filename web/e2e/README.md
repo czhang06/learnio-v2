@@ -25,8 +25,8 @@ What they cover:
   change.
 - `keyboard.spec.ts`: the skip link, tab order with a visible focus indicator
   on every stop, the topic filter as one tab stop, the Courses menu, signing
-  in, and a whole practice exam with the keyboard alone. One test is marked
-  `test.fail`: the Courses menu stays open when Tab moves focus out of it.
+  in, a whole practice exam with the keyboard alone, and that the Courses
+  menu closes when Tab moves focus out of it.
 - `accessibility.spec.ts`: axe (WCAG 2.2 AA and best practices) on every page
   of both courses and on a marked, handed-in exam, in light and dark mode.
 - `phone.spec.ts`: the Courses menu and sideways scrolling on a phone.

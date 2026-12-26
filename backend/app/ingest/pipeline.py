@@ -59,7 +59,7 @@ def stage_questions(session: Session, doc: Document, data: bytes) -> None:
     session.flush()
     hashes = []
     storage = get_storage()
-    for position, (piece, names, image) in enumerate(zip(pieces, labels, images)):
+    for position, (piece, names, image) in enumerate(zip(pieces, labels, images, strict=True)):
         digest = segmenter.text_hash(piece)
         hashes.append(digest)
         image_key, size = None, (None, None)

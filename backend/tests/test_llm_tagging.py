@@ -58,11 +58,6 @@ def test_extra_rows_in_the_reply_are_dropped(gemini):
     assert segmenter.tag_topics_with_llm(["Reverse an array"], ["arrays"]) == [["arrays"]]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: if Gemini returns fewer label rows than questions, pipeline.stage_questions "
-    "zips questions with labels and silently drops the unlabelled questions from the document.",
-)
 def test_a_short_reply_does_not_lose_questions(client, make_course, gemini):
     make_course(topics=("recursion", "graphs"))
     gemini('[["recursion"]]')  # one row for three questions
@@ -72,11 +67,6 @@ def test_a_short_reply_does_not_lose_questions(client, make_course, gemini):
     assert texts == QUESTIONS
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="BUG: an error from the Gemini call itself (quota, network, bad key) is not caught in "
-    "tag_topics_with_llm, so the whole upload fails instead of falling back to keyword tagging.",
-)
 def test_a_gemini_outage_does_not_fail_the_upload(client, make_course, gemini):
     make_course(topics=("recursion", "graphs"))
     gemini(RuntimeError("429 RESOURCE_EXHAUSTED"))
