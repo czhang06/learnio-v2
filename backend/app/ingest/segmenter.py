@@ -93,7 +93,7 @@ _MIN_CHARS = 25
 # word of two letters or more, or is a page number that keeps step with the
 # pages, so a sum limit ("k=1") or a number in a table that happens to sit at
 # the edge of several pages is never taken for a footer.
-_HEADER_DEPTH = 3  # header lines stacked at one edge of a page, at most
+_HEADER_DEPTH = 4  # header lines stacked at one edge of a page, at most
 _HEADER_WORD = re.compile(r"[a-z]{2}")
 _PAGE_NUMBER = re.compile(r"^[^\w#]*(?:page[ \t]*)?#(?:[ \t]*(?:of|/)[ \t]*#)?[^\w#]*$")
 _NUMBER = re.compile(r"\d+")
