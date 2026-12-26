@@ -577,3 +577,119 @@ def test_headers_with_the_page_number_on_alternating_sides_are_one_header():
         f"{LONG_B}\nmore of the second problem",
         f"{LONG_C}\nmore of the third problem",
     ]
+
+
+# The MIT systems-quiz layout (6.828, 6.858, 6.830): questions are indented
+# blocks, and the setup they depend on sits at the margin above them.
+SYSTEMS_QUIZ = "\n".join(
+    [
+        "Department of Electrical Engineering and Computer Science",
+        "     Write your name on this cover sheet.",
+        "I Short questions",
+        "     1. [8 points]: Why does xv6 disable interrupts while it holds a spin lock in the kernel?",
+        "     Explain briefly what could go wrong otherwise.",
+        "     2. [6 points]: Why does the file system log write a commit record last?",
+        "II Concurrency",
+        "Ben implements a concurrent stack with the following push function, shared by all cores:",
+        "void push(int key) {",
+        "  head = new(key, head);",
+        "}",
+        "     3. [8 points]: Give an example of a race in Ben's push function.",
+        "     Say which cores do what.",
+        "     4. [6 points]: How would you fix the race you found, using a spin lock?",
+        "     Show the code.",
+    ]
+)
+
+
+def test_section_setup_goes_with_the_question_after_it():
+    found = segmenter.split_questions_with_lines(SYSTEMS_QUIZ)
+    bodies = [body for body, _, _ in found]
+    assert len(bodies) == 4
+    assert bodies[1] == "[6 points]: Why does the file system log write a commit record last?"
+    assert bodies[2] == (
+        "[8 points]: II Concurrency\n"
+        "Ben implements a concurrent stack with the following push function, shared by all cores:\n"
+        "void push(int key) {\n  head = new(key, head);\n}\n\n"
+        "Give an example of a race in Ben's push function.\nSay which cores do what."
+    )
+    # The question's image starts at the section heading.
+    assert [(first, end) for _, first, end in found][1:3] == [(5, 6), (6, 13)]
+
+
+def test_the_first_question_takes_the_section_heading_above_it():
+    body, first, _ = segmenter.split_questions_with_lines(SYSTEMS_QUIZ)[0]
+    assert body.startswith("[8 points]: I Short questions\n\nWhy does xv6 disable interrupts")
+    assert first == 2
+
+
+def test_setup_text_needs_indented_question_blocks():
+    # With questions at the margin, text between them is part of the question before.
+    raw = "\n".join(line.strip() for line in SYSTEMS_QUIZ.split("\n"))
+    bodies = segmenter.split_questions(raw)
+    assert bodies[1].endswith("II Concurrency\nBen implements a concurrent stack with the following push function, shared by all cores:\nvoid push(int key) {\nhead = new(key, head);\n}")
+    assert bodies[2] == "[8 points]: Give an example of a race in Ben's push function.\nSay which cores do what."
+
+
+def test_labels_drawn_at_the_margin_stay_in_their_question():
+    # A figure in the answer space ("emp : eid, name") is not a setup: no line of it is prose.
+    raw = "\n".join(
+        [
+            "     1. [10 points]: Put this table into third normal form and mark the keys of each table.",
+            "     Designate foreign keys with an arrow.",
+            "emp : eid, name, dno",
+            "dept : did, bldg",
+            "     2. [3 points]: Which of the properties are enforced by your decomposition?",
+            "     Explain your answer in a sentence.",
+            "     3. [3 points]: What could an administrator do to enforce the others?",
+            "     Explain your answer in a sentence.",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert bodies[0].endswith("emp : eid, name, dno\ndept : did, bldg")
+    assert bodies[1].startswith("[3 points]: Which of the properties")
+
+
+def test_answer_options_at_the_margin_are_not_setup():
+    raw = "\n".join(
+        [
+            "     1. [4 points]: Which of the following statements about the MapReduce system are true?",
+            "     Circle T or F for each statement.",
+            "T F A MapReduce job will complete even if one of the worker nodes fails during the job.",
+            "T F Map workers send their results directly to reduce workers over the network.",
+            "     2. [6 points]: Which of the following statements about two-phase commit are true?",
+            "     Circle T or F for each statement.",
+            "     3. [6 points]: Why does the presumed abort variant save forced log writes?",
+            "     Explain your answer briefly.",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert "reduce workers over the network" in bodies[0]
+    assert bodies[1].startswith("[6 points]: Which of the following statements about two-phase")
+
+
+def test_one_line_items_under_one_setup_are_one_question():
+    raw = "\n".join(
+        [
+            "I Baggy bounds checking",
+            "Suppose that you run the following C code under Baggy bounds checking, with slot size 16.",
+            "  char *p = malloc(40);",
+            "  char *q = p + X;",
+            "For the following values of X, indicate which line will cause Baggy checking to abort.",
+            "     1. [2 points]: X = 45",
+            "     2. [2 points]: X = 60",
+            "     3. [2 points]: X = -5",
+            "II Control hijacking",
+            "Consider a C function that reads a line into a 40-byte stack buffer with gets() and returns.",
+            "     4. [5 points]: Which code pointers can an adversary overwrite in this function?",
+            "     Explain briefly how the adversary would do it.",
+            "     5. [5 points]: What code could the adversary cause to be executed under XFI?",
+            "     Explain briefly how the adversary would do it.",
+        ]
+    )
+    found = segmenter.split_questions_with_lines(raw)
+    assert len(found) == 3
+    body, first, end = found[0]
+    assert body.endswith("abort.\n\n1. [2 points]: X = 45\n2. [2 points]: X = 60\n3. [2 points]: X = -5")
+    assert (first, end) == (0, 8)
+    assert found[1][0].startswith("[5 points]: II Control hijacking\n")

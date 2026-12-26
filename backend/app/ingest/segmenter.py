@@ -414,25 +414,154 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
     kept.extend(h for h in extras if h.match.start() > chain[0].match.start())
     kept.sort(key=lambda h: h.match.start())
     stops = sorted([h.match.start() for h in kept] + cuts)
+    ends = [_content_end(raw, h.body_start, next((s for s in stops if s > h.match.start()), len(raw))) for h in kept]
+    setups = _setups(raw, kept, ends)
+    for k, setup in setups.items():  # a setup is cut from the end of the question before it
+        if k > 0:
+            ends[k - 1] = _content_end(raw, kept[k - 1].body_start, min(ends[k - 1], setup))
+    groups = _short_item_groups(raw, kept, ends, setups)
+
+    def without_headers(text: str, begin: int) -> str:
+        if not headers:  # drop the header lines rather than leave a gap where they were
+            return text
+        top = raw.count("\n", 0, begin)
+        return "\n".join(line for k, line in enumerate(text.split("\n")) if top + k not in headers)
 
     questions: list[tuple[str, int, int]] = []
-    for h in kept:
-        start = h.match.start()
-        end = next((s for s in stops if s > start), len(raw))
-        end = _content_end(raw, h.body_start, end)
-        m, begin = h.match, h.body_start
-        hang = begin - (max(raw.rfind("\n", 0, begin), raw.rfind("\f", 0, begin)) + 1)
-        text = raw[begin:end]
-        if headers:  # drop the header lines rather than leave a gap where they were
-            top = raw.count("\n", 0, begin)
-            text = "\n".join(line for k, line in enumerate(text.split("\n")) if top + k not in headers)
-        body = clean_layout(_SIGN_OFF.sub("", text), hang)
-        body = re.sub(r"^[,;:]\s*", "", body)  # "Quiz 1, Question 1, Rules": drop the joining comma
-        body = _marks_prefix(m["marks"]) + body
+    for k, h in enumerate(kept):
+        if k in groups and groups[k] < 0:
+            continue  # merged into the question before it
+        start, m, begin, end = h.match.start(), h.match, h.body_start, ends[k]
+        if k in groups:  # a setup followed by one-line items: one question, numbers kept
+            end = ends[groups[k]]
+            body = clean_layout(without_headers(raw[start:end], start))
+        else:
+            hang = begin - (max(raw.rfind("\n", 0, begin), raw.rfind("\f", 0, begin)) + 1)
+            body = clean_layout(_SIGN_OFF.sub("", without_headers(raw[begin:end], begin)), hang)
+            body = re.sub(r"^[,;:]\s*", "", body)  # "Quiz 1, Question 1, Rules": drop the joining comma
+            body = _marks_prefix(m["marks"]) + body
+        if k in setups:
+            start = setups[k]
+            setup = clean_layout(without_headers(raw[start : h.match.start()], start))
+            marks = _BODY_MARKS.match(body)  # "[8 points]:" stays first, where the app reads it
+            lead = marks.group(0).strip() + " " if marks and k not in groups else ""
+            rest = clean_layout(body[len(marks.group(0)) :]) if lead else body
+            body = lead + setup + "\n\n" + rest
         if len(normalize(body)) >= _MIN_CHARS:
             first = raw.count("\n", 0, start)
             questions.append((body, first, raw.count("\n", 0, end) + 1))
     return questions or _whole_sheet(raw)
+
+
+# The MIT systems-quiz layout (6.828, 6.858, 6.830, 6.033): questions
+# "5. [8 points]: ..." are indented as a block, and the setup they depend on
+# (a section heading such as "II Concurrency and RCU", a scenario, code, a
+# table) is printed at the left margin before them.
+_SETUP_OUTDENT = 4  # columns left of a question's heading
+_SECTION = re.compile(
+    r"^[ \t]*(?:[IVX]{1,5}|Part[ \t]+(?:[IVX]{1,5}|[A-Z]|\d{1,2}))[\.:]?[ \t]+[A-Z0-9][^\n]{0,60}$"
+)
+# Answer options and list items printed at the margin inside a question:
+# "A. ...", "(b) ...", "– ...", "T F ...", "True / False ...".
+_ITEM_LABEL = re.compile(
+    r"^[ \t]*(?:\(?[A-Za-z]{1,3}[\.\)]|\d{1,3}[\.\)]|[•●▪◦–\-*]|T[ \t]*/?[ \t]*F\b|True[ \t]*/[ \t]*False\b)(?:\s|$)"
+)
+_BODY_MARKS = re.compile(r"^[\(\[][ \t]*\d+(?:\.\d+)?[ \t]*(?:marks?|points?|pts?)[ \t]*[\)\]][ \t]*[:.]?[ \t]*", re.I)
+_SETUP_PROSE = 50  # characters: a line this long reads as a paragraph, not a figure label
+_SETUP_REACH = 120  # lines: how far above the first question its section heading may be
+_SHORT_ITEM = 40  # characters: an item this short only makes sense with its setup
+
+
+def _indent(line: str) -> int:
+    return len(line.replace("\f", "").expandtabs(4)) - len(line.replace("\f", "").expandtabs(4).lstrip())
+
+
+def _setups(raw: str, kept: list[_Heading], ends: list[int]) -> dict[int, int]:
+    """Where the setup printed before each question starts, for the questions
+    that have one: {index in kept: offset in raw}.
+
+    Only for layouts whose questions are indented blocks (the heading sits at
+    least four columns in from the setup text, and the question's own lines
+    stay at the heading's column). There, the first line after a question that
+    sits back at the margin, and is either a section heading or a full line of
+    prose rather than a figure label, starts the setup of the next question.
+    The first question takes the section heading above it, if there is one.
+    """
+    if len(kept) < 2:
+        return {}
+    aligned = misaligned = 0
+    outdents: dict[int, int] = {}
+    for k, h in enumerate(kept):
+        offset = raw.find("\n", h.match.start())  # the heading's own line is skipped
+        if offset < 0 or offset >= ends[k]:
+            continue
+        first_rest = None
+        for line in raw[offset + 1 : ends[k]].split("\n"):
+            if line.strip():
+                if first_rest is None:
+                    first_rest = _indent(line)
+                if (
+                    _indent(line) <= h.indent - _SETUP_OUTDENT
+                    and not _ITEM_LABEL.match(line)
+                    and re.search(r"[A-Za-z]{3}", line)  # not stray marks such as "F F" beside a figure
+                ):
+                    if k + 1 < len(kept) and _reads_as_setup(raw[offset + 1 : ends[k]], h.indent, line):
+                        outdents[k + 1] = offset + 1
+                    break
+            offset += len(line) + 1
+        if first_rest is not None and (k + 1 not in outdents or first_rest != _indent(raw[outdents[k + 1] :])):
+            if first_rest >= h.indent - 1:
+                aligned += 1
+            else:
+                misaligned += 1
+    span = raw[kept[0].match.start() : ends[-1]].split("\n")
+    margin = min((_indent(line) for line in span if line.strip()), default=0)
+    indented = sum(h.indent >= margin + _SETUP_OUTDENT for h in kept)
+    if aligned < 2 or misaligned * 3 > aligned or indented * 4 < len(kept) * 3:
+        return {}
+    first = kept[0]
+    lines_before = raw[: first.match.start()].split("\n")
+    for back, line in enumerate(reversed(lines_before[:-1])):
+        if back > _SETUP_REACH:
+            break
+        if _SECTION.match(line) and _indent(line) <= first.indent - _SETUP_OUTDENT:
+            index = len(lines_before) - 2 - back
+            outdents[0] = len("\n".join(lines_before[:index])) + (1 if index else 0)
+            break
+    return outdents
+
+
+def _reads_as_setup(text: str, indent: int, first: str) -> bool:
+    """Whether the outdented text from `first` on is setup rather than part of
+    the question (a figure's labels or an example drawn in the answer space)."""
+    tail = text[text.index(first) :]
+    return any(
+        _indent(line) <= indent - _SETUP_OUTDENT and (_SECTION.match(line) or len(line.strip()) >= _SETUP_PROSE)
+        for line in tail.split("\n")
+        if line.strip()
+    )
+
+
+def _short_item_groups(raw: str, kept: list[_Heading], ends: list[int], setups: dict[int, int]) -> dict[int, int]:
+    """Runs of one-line items under one setup ("1. [2 points]: X = 45, Y = 0",
+    "2. [2 points]: X = 60, Y = 0", ...) are one question: each item is only
+    a value to try in the setup. Returns {first: last} for each run, and
+    {k: -1} for the items folded into it."""
+    def own(k: int) -> int:
+        text = _BODY_MARKS.sub("", normalize(raw[kept[k].body_start : ends[k]]))
+        return len(text)
+
+    groups: dict[int, int] = {}
+    for k in setups:
+        if own(k) >= _SHORT_ITEM:
+            continue
+        last = k
+        while last + 1 < len(kept) and last + 1 not in setups and own(last + 1) < _SHORT_ITEM:
+            last += 1
+        if last > k:
+            groups[k] = last
+            groups.update({j: -1 for j in range(k + 1, last + 1)})
+    return groups
 
 
 # Words common in any English prose, for telling text from the symbol soup
