@@ -16,6 +16,7 @@ import logging
 from . import segmenter
 from .images import WebImage, render_questions
 from .pdf_extract import extract_layout
+from .segmenter import looks_unreadable
 from .storage import get_storage
 
 log = logging.getLogger(__name__)
@@ -31,28 +32,9 @@ UNREADABLE = (
     "so it would need OCR. Try another copy of the exam."
 )
 
-_COMMON_WORDS = frozenset(
-    "the of and to in is that for be this if what find show are with as on by it its an or".split()
-)
-
 
 class IngestError(Exception):
     """A failure worth showing to the uploader as the document's error message."""
-
-
-def looks_unreadable(text: str) -> bool:
-    """True when extraction produced gibberish rather than language.
-
-    PDFs whose fonts have no character map extract as symbol soup. Real exam
-    text, even heavy on maths, keeps a steady share of common English words:
-    at least 18% of words in every readable file of the OCW set, against 3-6%
-    in the two that extract as gibberish.
-    """
-    words = re.findall(r"[A-Za-z]{2,}", text)
-    if len(words) < 50:
-        return False  # too short to judge; let segmentation decide
-    common = sum(w.lower() in _COMMON_WORDS for w in words)
-    return common / len(words) < 0.10
 
 
 def stage_questions(session: Session, doc: Document, data: bytes) -> None:
@@ -64,7 +46,7 @@ def stage_questions(session: Session, doc: Document, data: bytes) -> None:
     if looks_unreadable(layout.text):
         raise IngestError(UNREADABLE)
 
-    found = segmenter.split_questions_with_lines(layout.text)
+    found = segmenter.split_questions_with_lines(layout.text, [line.page for line in layout.lines])
     if not found:
         raise IngestError(NO_QUESTIONS)
     pieces = [body for body, _, _ in found]

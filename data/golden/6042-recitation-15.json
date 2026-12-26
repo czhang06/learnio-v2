@@ -1,6 +1,14 @@
 {
   "pdf": "6-042j-mathematics-for-computer-science-fall-2010/practice/recitation-15.pdf",
   "notes": "Four titled problems (\"1 The Tao of BOOKKEEPER\"...), most with numbered parts that outnumber the titles. The old segmenter returned 28 pieces.",
+  "running_headers": [
+    "Recitation 15 2",
+    "Recitation 15 3",
+    "Recitation 15 4",
+    "Recitation 15 5",
+    "Recitation 15 6",
+    "Recitation 15 7"
+  ],
   "questions": [
     {
       "number": "1",

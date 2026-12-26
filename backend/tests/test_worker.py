@@ -103,7 +103,7 @@ def test_unexpected_error_fails_the_job_and_retry_reruns_it(client, make_course,
     doc_id = upload(client, make_pdf()).json()["id"]
     real = segmenter.split_questions_with_lines
 
-    def boom(text):
+    def boom(text, pages=None):
         raise RuntimeError("segmenter exploded")
 
     monkeypatch.setattr(segmenter, "split_questions_with_lines", boom)

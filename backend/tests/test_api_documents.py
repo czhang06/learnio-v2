@@ -138,6 +138,24 @@ def test_pdf_without_questions_fails_with_a_message(client, make_course, db_sess
     assert doc.status == "failed"
 
 
+def test_pdf_with_one_unnumbered_problem_is_one_question(client, make_course):
+    make_course()
+    problem = [
+        "A fair coin is tossed repeatedly until two heads in a row appear, and each toss",
+        "is independent of the others. Let N be the number of tosses. Find the expected",
+        "value of N, and the probability that N is even. Then find the variance of N.",
+    ]
+    body = upload(client, make_pdf(problem, style="{q}")).json()
+    assert (body["status"], body["question_count"]) == ("published", 1)
+
+
+def test_pdf_without_text_fails_with_a_message(client, make_course):
+    make_course()
+    body = upload(client, make_pdf([], style="{q}")).json()
+    assert (body["status"], body["question_count"]) == ("failed", 0)
+    assert "No questions found" in body["error"]
+
+
 def test_non_pdf_filename_returns_415(client, make_course):
     make_course()
     r = upload(client, make_pdf(), filename="exam.txt")

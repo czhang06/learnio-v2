@@ -35,7 +35,7 @@ _LEADING_MARKS = (
 #   - "Question 1", "Problem 2:", "Problem 3-1."           (keyword)
 #   - "1 Team Problem:"                                     (number, then keyword)
 #   - "1." / "2)" / "3:"                                    (number with separator)
-#   - "4 (10 marks)"                                        (number, then mark count)
+#   - "4 (10 marks)", "1 (4+7=11 pts.)"                     (number, then mark count)
 #   - "G1† ."                                               (dagger-marked extra problem)
 #   - "2 Double Sums"                                       (number and a short title line)
 # Any of these may follow a bullet ("• Question 1.").
@@ -45,12 +45,18 @@ _HEADING = re.compile(
     r"|(?:question|problem)\s*(?P<kw>\d{1,3})(?:-(?P<kwsub>\d{1,3}))?\b[ \t]*[\.\):]?"
     r"|(?P<named>\d{1,3})[ \t]+(?:[a-z]+[ \t]+)?(?:question|problem)\b[ \t]*:?"
     r"|(?P<dot>\d{1,3})[\.\):](?=\s)"
-    r"|(?P<pts>\d{1,3})(?=[ \t]*[\(\[][ \t]*\d+[ \t]*(?:marks?|points?|pts?)\b)"
+    r"|(?P<pts>\d{1,3})(?=[ \t]*[\(\[][ \t]*\d+(?:[ \t]*\+[ \t]*\d+)*(?:[ \t]*=[ \t]*\d+)?[ \t]*(?:marks?|points?|pts?)\b)"
     r"|(?P<extra>[A-Z]\d{1,2})[ \t]*†[ \t]*[\.\):]"
     # A title: capitalized, short, alone on its line, not ending in a number
     # (which would make it a table row such as "1 True or False 40 10").
     r"|(?P<title>\d{1,2})[ \t]+(?=[A-Z][^\n]{2,58}$)(?![^\n]*\d[ \t]*$)"
     r")",
+    re.IGNORECASE | re.MULTILINE,
+)
+# Credit lines: "Textbook problems are courtesy of Athena Scientific, and are
+# used with permission." and figure credits such as "Image by MIT OpenCourseWare."
+_CREDIT_LINE = re.compile(
+    r"^[^\n]*\bare\s+used\s+with\s+permission\b[^\n]*$|^[ \t]*Image\s+by\s+MIT\s+OpenCourseWare\.?[ \t]*$",
     re.IGNORECASE | re.MULTILINE,
 )
 _MARK_COUNT = re.compile(r"(\d{1,3})[ \t]*(marks?|points?|pts?)", re.IGNORECASE)
@@ -80,6 +86,83 @@ _SIGN_OFF = re.compile(
     re.IGNORECASE,
 )
 _MIN_CHARS = 25
+
+# Running headers and footers: a line at the top or bottom of most pages that
+# is the same on each once its numbers are ignored ("Recitation 15 4",
+# "6.006 Quiz 1 Name", a bare page number). A line counts only if it has a
+# word of two letters or more, or is a page number that keeps step with the
+# pages, so a sum limit ("k=1") or a number in a table that happens to sit at
+# the edge of several pages is never taken for a footer.
+_HEADER_DEPTH = 4  # header lines stacked at one edge of a page, at most
+_HEADER_WORD = re.compile(r"[a-z]{2}")
+_PAGE_NUMBER = re.compile(r"^[^\w#]*(?:page[ \t]*)?#(?:[ \t]*(?:of|/)[ \t]*#)?[^\w#]*$")
+_NUMBER = re.compile(r"\d+")
+_LIST_ITEM = re.compile(r"^[ \t]*\d{1,3}[\.\):](?:\s|$)")
+
+
+def _header_key(line: str) -> str:
+    """A line's text with its numbers ignored. A page number at either end is
+    dropped as well, since books put it outside: "2 Problem Set 1" on left
+    pages and "Problem Set 1 3" on right ones are the same header."""
+    key = _NUMBER.sub("#", normalize(line).lower())
+    if re.match(r"# .*[a-z]", key):
+        return key[2:]
+    return re.sub(r"(?<=[a-z] #) #$", "", key)
+
+
+def running_header_lines(lines: list[str], pages: list[int]) -> set[int]:
+    """Indexes of the lines that are running headers or footers.
+
+    `pages` gives the page of each line. Each page's outermost lines are
+    peeled from the top and the bottom, a layer at a time: a line goes when
+    its text, with numbers ignored, is at the edge of at least half the pages
+    with text (and of two pages or more). A numbered item ("12. 55n") is never
+    a header, since list items can run across a page break.
+    """
+    by_page: dict[int, list[int]] = {}
+    for i, (line, page) in enumerate(zip(lines, pages)):
+        if line.strip():
+            by_page.setdefault(page, []).append(i)
+    need = max(2, (len(by_page) + 1) // 2)
+    keys = {i: _header_key(lines[i]) for ids in by_page.values() for i in ids}
+    eligible = set()
+    for i, k in keys.items():
+        if _LIST_ITEM.match(lines[i]):
+            continue
+        number = _NUMBER.search(lines[i])
+        if number and _PAGE_NUMBER.match(k):
+            # A page number must keep step with the pages, so a stray number
+            # in a table or diagram at the edge of a page never matches it.
+            keys[i] = f"{k}@{int(number[0]) - pages[i]}"
+            eligible.add(i)
+        elif _HEADER_WORD.search(k):
+            eligible.add(i)
+    found: set[int] = set()
+    seen: dict[str, set[int]] = {}  # pages each text has been at the edge of
+    edges = {page: [0, len(ids)] for page, ids in by_page.items()}  # unpeeled range per page
+    for _ in range(_HEADER_DEPTH):
+        layer: dict[int, list[int]] = {}
+        for page, ids in by_page.items():
+            lo, hi = edges[page]
+            outer = {ids[lo], ids[hi - 1]} if lo < hi else set()
+            layer[page] = [i for i in outer if i in eligible]
+            for i in layer[page]:
+                seen.setdefault(keys[i], set()).add(page)
+        peeled = False
+        for page, ids in by_page.items():
+            lo, hi = edges[page]
+            for i in layer[page]:
+                if len(seen[keys[i]]) >= need:
+                    found.add(i)
+                    peeled = True
+                    if i == ids[lo]:
+                        lo += 1
+                    elif i == ids[hi - 1]:
+                        hi -= 1
+            edges[page] = [lo, hi]
+        if not peeled:
+            break
+    return found
 
 
 def normalize(text: str) -> str:
@@ -249,12 +332,12 @@ def _opening(text: str) -> str:
     return normalize(text).lower()[:80]
 
 
-def split_questions(raw: str) -> list[str]:
+def split_questions(raw: str, pages: list[int] | None = None) -> list[str]:
     """Split exam text into question bodies (see `split_questions_with_lines`)."""
-    return [body for body, _, _ in split_questions_with_lines(raw)]
+    return [body for body, _, _ in split_questions_with_lines(raw, pages)]
 
 
-def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
+def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list[tuple[str, int, int]]:
     """Split exam text into questions: (body, first line, end line) for each.
 
     Lines are indexes into `raw.split("\n")`, end exclusive, covering the
@@ -267,8 +350,15 @@ def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
     Numbered lists inside a question restart at 1, so they cannot outrun the
     questions' own numbering. A later run that repeats earlier questions (an
     answer booklet copy) or carries almost no text (tear-off sheets) is cut.
+
+    `pages`, the page of each line, lets running headers and footers be found
+    and left out of the questions. The line numbers returned are unchanged.
     """
-    raw = _PAGE_LINE.sub("", raw)
+    raw = _CREDIT_LINE.sub("", _PAGE_LINE.sub("", raw))
+    lines = raw.split("\n")
+    headers = running_header_lines(lines, pages) if pages is not None and len(pages) == len(lines) else set()
+    if headers:
+        raw = "\n".join("" if i in headers else line for i, line in enumerate(lines))
     heads = [h for h in _candidates(raw) if not _is_instruction(h)]
     # Problems marked with a dagger ("G1†.", graduate-only problems in some
     # problem sets) are questions in their own right, numbered apart from the rest.
@@ -277,7 +367,7 @@ def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
     if not heads:
         heads, extras = extras, []
     if not heads:
-        return []
+        return _whole_sheet(raw)
     groups = _groups(heads)
     chains = {id(g): _longest_chain(g) for g in groups}
     group = max(
@@ -307,10 +397,15 @@ def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
             continue
         if len(run) >= 2:
             repeated = any(_opening(r.body) in openings for r in run)
-            thin = sum(len(normalize(r.body)) for r in run) / len(run) < 40 or any(
+            thin = sum(len(normalize(_before_back_matter(r.body))) for r in run) / len(run) < 40 or any(
                 _TEAR_OFF.search(r.body) for r in run
             )
-            if repeated or thin:
+            # Headings after a tear-off sheet or scratch paper are copies on
+            # those pages ("Problem 1, Part B" beside a diagram), not questions.
+            after_back = run[0].match.start() > chain[-1].match.start() and bool(
+                _BACK_MATTER.search(raw, chain[-1].match.start(), run[0].match.start())
+            )
+            if repeated or thin or after_back:
                 cuts.append(run[0].match.start())
             else:
                 kept.extend(run)
@@ -327,30 +422,95 @@ def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
         end = _content_end(raw, h.body_start, end)
         m, begin = h.match, h.body_start
         hang = begin - (max(raw.rfind("\n", 0, begin), raw.rfind("\f", 0, begin)) + 1)
-        body = clean_layout(_SIGN_OFF.sub("", raw[begin:end]), hang)
+        text = raw[begin:end]
+        if headers:  # drop the header lines rather than leave a gap where they were
+            top = raw.count("\n", 0, begin)
+            text = "\n".join(line for k, line in enumerate(text.split("\n")) if top + k not in headers)
+        body = clean_layout(_SIGN_OFF.sub("", text), hang)
         body = re.sub(r"^[,;:]\s*", "", body)  # "Quiz 1, Question 1, Rules": drop the joining comma
         body = _marks_prefix(m["marks"]) + body
         if len(normalize(body)) >= _MIN_CHARS:
             first = raw.count("\n", 0, start)
             questions.append((body, first, raw.count("\n", 0, end) + 1))
-    return questions
+    return questions or _whole_sheet(raw)
+
+
+# Words common in any English prose, for telling text from the symbol soup
+# that fonts without a character map extract as.
+_COMMON_WORDS = frozenset(
+    "the of and to in is that for be this if what find show are with as on by it its an or".split()
+)
+
+
+def looks_unreadable(text: str) -> bool:
+    """True when extraction produced gibberish rather than language.
+
+    PDFs whose fonts have no character map extract as symbol soup. Real exam
+    text, even heavy on maths, keeps a steady share of common English words:
+    at least 18% of words in every readable file of the OCW set, against 3-6%
+    in the two that extract as gibberish.
+    """
+    words = re.findall(r"[A-Za-z]{2,}", text)
+    if len(words) < 50:
+        return False  # too short to judge; let segmentation decide
+    common = sum(w.lower() in _COMMON_WORDS for w in words)
+    return common / len(words) < 0.10
+
+
+# The whole sheet as one question: for a sheet holding a single problem with
+# no number ("Romeo and Juliet start dating..." and its parts (a) to (g)).
+_SHEET_MIN_CHARS = 200
+
+
+def _whole_sheet(raw: str) -> list[tuple[str, int, int]]:
+    """One question for a sheet with no question headings but real prose.
+
+    The problem starts at the first line that sits at the left margin and
+    runs most of the width of the text, which passes over a centred title
+    block and short lines such as "Examples 8.2 and 8.7 in the textbook".
+    """
+    back = _BACK_MATTER.search(raw)
+    end = back.start() if back else len(raw)
+    lines = raw[:end].split("\n")
+    filled = [(i, line) for i, line in enumerate(lines) if line.strip()]
+    if not filled:
+        return []
+    margin = min(len(line) - len(line.lstrip()) for _, line in filled)
+    at_margin = [(i, line.strip()) for i, line in filled if len(line) - len(line.lstrip()) <= margin + 2]
+    width = max((len(text) for _, text in at_margin), default=0)
+    first = next((i for i, text in at_margin if len(text) >= 0.6 * width), None)
+    if first is None:
+        return []
+    begin = sum(len(line) + 1 for line in lines[:first])
+    end = _content_end(raw, begin, end)
+    body = clean_layout(raw[begin:end])
+    if len(normalize(body)) < _SHEET_MIN_CHARS or looks_unreadable(body):
+        return []
+    return [(body, first, raw.count("\n", 0, end) + 1)]
 
 
 # Pages that follow the last question rather than belong to it: scratch paper,
 # tear-off sheets, blank pages and OpenCourseWare's licence footer.
 _BACK_MATTER = re.compile(
-    r"^[ \t]*(?:SCRATCH\s+PAPER\b|Tear\s+off\s+sheet\b|Blank(?:,\s*final)?\s+page\b"
+    r"^[ \t]*(?:SCRATCH\s+PAPER\b|(?:This\s+is\s+a\s+tear|Tear)[\s-]*off\s+sheets?\b|Blank(?:,\s*final)?\s+page\b"
     r"|This\s+page\s+(?:is\s+)?left\s+(?:almost\s+)?blank|MIT\s+OpenCourseWare[ \t]*$)",
     re.MULTILINE,
 )
 
 
+def _before_back_matter(text: str) -> str:
+    back = _BACK_MATTER.search(text)
+    return text[: back.start()] if back else text
+
+
 def _content_end(raw: str, begin: int, end: int) -> int:
     """Where a question's content stops: before any back matter, and before
     trailing blank lines and bare page numbers."""
-    back = _BACK_MATTER.search(raw, begin, end)
+    # Searched from the start of the line: a body can begin exactly at back
+    # matter (a tear-off heading followed only by the licence page).
+    back = _BACK_MATTER.search(raw, raw.rfind("\n", 0, begin) + 1, end)
     if back:
-        end = back.start()
+        end = max(begin, back.start())
     lines = raw[begin:end].split("\n")
     while lines and (not lines[-1].strip() or lines[-1].strip().isdigit()):
         lines.pop()

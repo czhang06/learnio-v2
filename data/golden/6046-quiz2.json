@@ -2,6 +2,9 @@
   "pdf": "6-046j-design-and-analysis-of-algorithms-spring-2015/quiz2.pdf",
   "split": "heldout",
   "notes": "Table rows in Problem 5 (\"1 (Penny) ...\") are not questions.",
+  "running_headers": [
+    "6.046J/18.410J Quiz 2 Name"
+  ],
   "questions": [
     {
       "number": "1",

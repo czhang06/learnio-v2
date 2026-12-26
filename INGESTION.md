@@ -6,12 +6,12 @@ The Phase 2 target is **precision and recall of at least 95%**.
 
 ## Test set
 
-28 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering all six demo courses and holding 141 questions, in two parts:
+32 documents from the MIT OpenCourseWare files in `data/ocw/` (CC BY-NC-SA), covering all six demo courses and holding 150 questions, in two parts:
 
-- **dev**: 21 documents, 110 questions. These were used while developing the segmenter: 13 exams and quizzes, and 8 practice sheets (a quiz review, a problem set, five recitations and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst. Four 6.042 recitations (7, 15, 16 and 17) were added after a layout the first 24 did not cover was found on the live site: see "Titled problems with numbered parts" below.
+- **dev**: 25 documents, 119 questions. These were used while developing the segmenter: 16 exams and quizzes, and 9 practice sheets (a quiz review, a problem set, six recitations and a tutorial). They were chosen to cover the layouts the courses use, including the ones the baseline handled worst. Four 6.042 recitations (7, 15, 16 and 17) were added after a layout the first 24 did not cover was found on the live site: see "Titled problems with numbered parts" below. Four more (6.041 recitation 22, 6.034 quiz 1 2010 and quiz 2 2009, and 18.06 exam 2 Fall 2011) were added with the rules in "Headers, single-problem sheets and a corpus sweep".
 - **heldout**: 7 documents, 31 questions. These were labelled after the segmenter was written and scored without looking at its output first. Each file has `"split": "heldout"`.
 
-Each `data/golden/<name>.json` names its PDF and lists the questions, each by a phrase from its first lines and one from its last lines. The labelling rules:
+Each `data/golden/<name>.json` names its PDF and lists the questions, each by a phrase from its first lines and one from its last lines. A file may also list `running_headers`, text printed at the top or bottom of its pages ("Recitation 15 4", "6.006 Quiz 1 Name"). The labelling rules:
 
 - A question is a top-level numbered problem. Its parts (a), (b), its numbered sub-steps and its multiple-choice options belong to it.
 - Cover pages, grading grids, instructions, formula sheets, review notes, reading assignments and "write your name" items are not questions.
@@ -27,7 +27,7 @@ The 2011 18.06 exam 3 and final are left out. Their fonts have no character mapp
 - **precision** = right / returned
 - **recall** = right / labelled
 
-Merged questions, questions cut in two, repeated copies and cover pages taken for questions all count as mistakes. `backend/tests/test_ingest_eval.py` checks in CI that the labels still match the PDFs and that the scorer catches each kind of mistake.
+Merged questions, questions cut in two, repeated copies and cover pages taken for questions all count as mistakes, and so does a question whose text still holds one of its file's `running_headers`. The scorer reads each line's page from the extractor, as the worker does, so running headers can be removed. `backend/tests/test_ingest_eval.py` checks in CI that the labels still match the PDFs and that the scorer catches each kind of mistake.
 
 ## Results
 
@@ -41,8 +41,14 @@ Merged questions, questions cut in two, repeated copies and cover pages taken fo
 | heading chains + titled-problem rule | dev (20) | 107 | 107 | 100% | 100% | 100% | 20 / 20 |
 | titled-problem rule, preamble lists allowed | dev (21) | 110 | 110 | 100% | 100% | 100% | 21 / 21 |
 | heading chains + titled-problem rule | heldout | 31 | 31 | 100% | 100% | 100% | 7 / 7 |
+| titled-problem rule, scored with running headers and 4 new labels | dev (25) | 118 | 64 | 54.2% | 53.8% | 54.0% | 10 / 25 |
+| titled-problem rule, scored with running headers | heldout | 31 | 18 | 58.1% | 58.1% | 58.1% | 3 / 7 |
+| + running headers, single-problem sheets, sweep fixes | dev (25) | 119 | 119 | 100% | 100% | 100% | 25 / 25 |
+| + running headers, single-problem sheets, sweep fixes | heldout | 31 | 31 | 100% | 100% | 100% | 7 / 7 |
 
-The baseline was not scored on the held-out set, which was labelled later. Per-document results are in `bench/results/ingest/` (`titled-problems.json` is the current version).
+The baseline was not scored on the held-out set, which was labelled later. Per-document results are in `bench/results/ingest/` (`running-headers.json` is the current version; `before-running-headers.json` scores the previous segmenter on the same labels).
+
+The drop in the two "scored with running headers" rows is the stricter scoring, not a regression: the old segmenter split those documents the same way, but 64 of its questions still carried a page header (51 dev, 13 held-out). On the four new files it found 1 of 18.06 exam 2's 4 problems, nothing on 6.041 recitation 22, and a tear-off copy as an extra question on each 6.034 quiz. Ignoring headers it scored 115 of 118 returned right on dev and 31 of 31 on held-out.
 
 **Read the 100% rows with care.** The dev set shaped the rules. The held-out set's first run (96.7% / 93.5%) is the honest estimate for unseen exams. Its one miss was a heading style the rules did not know: the dagger-marked graduate problems "G1†" that 10 of the 6.041 problem sets use. The rule added for it is specific to that convention. The next layout-specific change should be checked against freshly labelled exams, not these.
 
@@ -52,7 +58,7 @@ Every line that could start a question is a candidate:
 
 - keyword headings, including "Quiz 2, Question 1", "Problem 3-1" and "1 Team Problem:"
 - numbers with a separator ("1.", "2)")
-- numbers before a mark count ("4 (10 marks)")
+- numbers before a mark count ("4 (10 marks)", "3 (9 + 12 + 9 pts.)")
 - short numbered title lines ("2 Double Sums")
 - dagger-marked extra problems ("G1†.")
 
@@ -60,7 +66,7 @@ Any of these may follow a bullet. Candidates are grouped by style: keyword headi
 
 After the main run, a later run of the same style is handled in one of two ways:
 
-- A run that repeats earlier questions (answer pages), or has almost no text or says "tear off" (tear-off sheets), ends the question before it.
+- A run that repeats earlier questions (answer pages), has almost no text or says "tear off", or starts after back matter such as a tear-off sheet, ends the question before it.
 - Any other run is kept as a further section.
 
 Separately, ingestion now rejects PDFs whose extracted text is gibberish (fonts with no character map) with an error asking for another copy, instead of storing nonsense. The two 2011 18.06 files are the only ones in the OCW set it flags.
@@ -75,13 +81,31 @@ Across all 188 OCW files the change moves 9 documents, all 6.042 recitations (5,
 
 A tenth, recitation 17, was found on the live site afterwards. It opens with a numbered list of instructions ("The Four-Step Method", 1 to 4) before problem 1, so the titles did not start first and the rule passed over them. The titles now also qualify when there are at least two of them. Across the 188 files this moves only recitation 17 (6 pieces to its 3 problems), which was labelled and added to the dev set.
 
+### Headers, single-problem sheets and a corpus sweep
+
+**Running headers and footers.** "Recitation 15 4" (course and page number) stayed at the end of questions, and headers printed mid-question stayed inside them. The extractor already knows each line's page, so the segmenter now takes it (`split_questions_with_lines(text, pages)`; the worker and the eval pass it). Each page's outermost lines are peeled from the top and bottom, up to four deep: a line goes when its text, with numbers ignored and a page number at either end dropped ("2 Problem Set 11" on left pages and "Problem Set 11 3" on right ones match), sits at the edge of at least half the pages with text, and of two or more. Two guards keep real content: a line needs a two-letter word, or must be a page number that keeps step with the page index (so a table value or matrix entry at the edge of several pages stays); and a numbered item ("12. 55n") is never a header, since lists run across page breaks. Header lines are removed from the text only; the line ranges, and so the cropped question images, are unchanged.
+
+Across the 188 files this changes the text of 106 documents' questions and no question counts. Every removed line was checked: page numbers (235, each equal to its page index or one more), the 6.041 four-line block ("Massachusetts Institute of Technology", the department, "6.041/6.431: Probabilistic Systems Analysis", "(Fall 2010)"), "Recitation N M", "Final Exam", "Midterm", "6.006 Quiz 1 Name", "6.046J/18.410J Quiz 1 Name", "Problem Set N", "Problem Session N" and "Page N". In 6.042 problem sets 5 and 11 the left-page header "4 Problem Set 5" had been read as the heading of problem 4 ("4 ... Problem"), cutting problem 3's parts into problem 4; with the header gone the real "Problem 4." heads it. Using the research agent's check (lines recurring at about the same height on half the pages of files with 3 or more pages), 151 of 552 questions held such a line with words in it with header removal turned off, and none do with it on; the 27 left by its looser count are numbers inside tables and code.
+
+**Unnumbered single-problem sheets.** 6.041 recitation 22 is one problem with parts (a) to (g) and no number, so it had no heading and the upload failed with "No questions found". When the normal split finds nothing, the segmenter now takes the sheet as one question, from the first line at the left margin that runs most of the text's width (which passes over the centred title block and "Examples 8.2, 8.7, ... in the textbook") up to the back matter. It needs at least 200 characters of text that passes the gibberish check, so empty or scanned PDFs, title-only pages and fonts without a character map still fail with the existing errors. Because it only runs when nothing else was found, no document that splits today can change; in the corpus it moves only recitation 22 (0 to 1). The other file with no questions, the 2011 18.06 exam 3, is gibberish and stays empty.
+
+**Corpus sweep.** Segmenting all 188 files and looking for very short or very long questions, questions starting mid-sentence, repeated openings and leftover page furniture found three more general defects, now fixed:
+
+- Tear-off sheets headed "Tear off sheets", "Tear-off sheet" or "This is a tear off sheet" were not back matter, so the last question of five 6.034 quizzes and finals ran on into copies of rules, trees and tables.
+- Headings copied onto those sheets ("Problem 1, Part B") became questions: 6.034 quiz 1 2010 and quiz 2 2009 returned 3 for 2. A later run of headings that starts after back matter is now cut, and the "almost no text" test ignores the licence page. Both files were labelled.
+- Credit lines ("Textbook problems are courtesy of Athena Scientific, and are used with permission.", "Image by MIT OpenCourseWare.") stayed at the end of 16 6.041 and 6.042 questions; they are removed like "Page 3 of 12" footers.
+
+A note from the research agent led to one more: headings whose mark count totals the parts, "3 (9 + 12 + 9 pts.)" or "1 (4+7=11 pts.)", were not seen. In the text-layer files only the 18.06 Fall 2011 exam 2 has one, and it returned 2 questions (problems 2 to 4 merged); it now returns its 4 and was labelled.
+
+All four new labels were made while writing the fixes, so like the earlier dev files they show the rules work on these layouts, not how they do on unseen exams.
+
 ### Remaining gaps
 
-- **Running headers** such as "Recitation 15 4" can stay at the end of a question's text. The question's image is cropped from the PDF and is unaffected.
-
-- **Unnumbered single problems** (6.041 recitation 22) return no questions, and the upload fails with "No questions found".
+- **Headers on files with one inner page.** A header must repeat on two pages, so a sheet with a cover, one more page and the licence page keeps its one copy: "Recitation 13 2" (6.042 recitations 2, 5, 6, 13), "Problem Session 1" (6.006 problem sessions 1-3, 6-9), "Problem Set 6" (6.006 problem sets 6, 8; 6.046 problem sets 4, 7-10), and 6.042 problem sets 1, 7, 8, 9 where a figure fragment sits above the header. 23 questions in all. The question images are unaffected.
+- **Doubled page numbers.** The 2011 18.06 exams 1 and 2 print two pages per sheet, so their page numbers (2, 4, 6, 8) do not keep step with the pages and stay.
+- **Lines out of order.** In 6.041 recitation 5 the extractor puts "1." beside a formula below part (a), so problem 1 starts at that formula and part (a) is lost to the cover text. In 6.041 recitation 20 problem 2 opens with a figure's labels. These need the extractor to order rows by more than their top edge.
 - **Unreadable PDFs** need OCR or the LLM fallback.
-- **Long problems with many parts** stay one question, per the labelling rules: 6.041's Fall 2010 final returns 2 questions with 8 and 9 parts each. Splitting them into parts is a product decision for later.
+- **Long problems with many parts** stay one question, per the labelling rules: 6.041's Fall 2010 final returns 2 questions with 8 and 9 parts each, and 6.006 problem session 5's Pocket Cube problem is 7,600 characters. Splitting them into parts is a product decision for later.
 
 ### Where the baseline went wrong
 

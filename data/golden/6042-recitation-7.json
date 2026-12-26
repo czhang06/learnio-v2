@@ -1,6 +1,9 @@
 {
   "pdf": "6-042j-mathematics-for-computer-science-fall-2010/practice/recitation-7.pdf",
   "notes": "One titled problem (\"1 A Protocol for College Admission\") with two numbered lists inside it, the second restarting at 1. With a single problem no restart gives the lists away, and the old segmenter returned the 7 list items as questions.",
+  "running_headers": [
+    "Recitation 7"
+  ],
   "questions": [
     {
       "number": "1",

@@ -428,3 +428,152 @@ def test_a_numbered_list_of_instructions_before_the_first_titled_problem():
     result = segmenter.split_questions(raw)
     assert [r.split("\n")[0] for r in result] == ["The Four-Door Deal", "Earliest Door"]
     assert "Zelda" in result[0]
+
+
+# Running headers and footers: the page of each line lets lines repeated at the
+# top or bottom of most pages ("Recitation 15 4", a page number) be dropped.
+
+
+def _paged(*pages: list[str]) -> tuple[str, list[int]]:
+    lines = [(n, line) for n, page in enumerate(pages) for line in page]
+    return "\n".join(line for _, line in lines), [n for n, _ in lines]
+
+
+def test_running_headers_are_removed_from_question_text():
+    raw, pages = _paged(
+        ["Problems for Recitation 15", f"1. {LONG_A}", "   It goes on over the page"],
+        ["Recitation 15 2", "   and ends here.", f"2. {LONG_B}"],
+        ["Recitation 15 3", f"3. {LONG_C}", "   7"],
+    )
+    found = segmenter.split_questions_with_lines(raw, pages)
+    assert [body for body, _, _ in found] == [
+        f"{LONG_A}\nIt goes on over the page\nand ends here.",
+        LONG_B,
+        LONG_C,
+    ]
+    # Line numbers still index the original text, header lines included.
+    assert [(first, end) for _, first, end in found] == [(1, 5), (5, 6), (7, 8)]
+    # Without page information the text is left as it was.
+    assert "Recitation 15 2" in segmenter.split_questions(raw)[0]
+
+
+def test_header_stacked_above_a_page_number_is_removed():
+    raw, pages = _paged(
+        ["Problem Set 1", f"Problem 1-1. {LONG_A}"],
+        ["Problem Set 1", "2", "   more of the first problem", f"Problem 1-2. {LONG_B}"],
+        ["Problem Set 1", "3", f"Problem 1-3. {LONG_C}"],
+    )
+    assert segmenter.split_questions(raw, pages) == [f"{LONG_A}\nmore of the first problem", LONG_B, LONG_C]
+
+
+def test_numbers_at_page_edges_that_do_not_follow_the_pages_are_kept():
+    # A matrix entry or table value at the top of several pages is content,
+    # not a page number: page numbers rise with the pages.
+    raw, pages = _paged(
+        [f"1. {LONG_A}", "   x"],
+        ["     4", "   more of the first", f"2. {LONG_B}"],
+        ["     4", "   more of the second", f"3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == set()
+    assert segmenter.split_questions(raw, pages)[0] == f"{LONG_A}\nx\n  4\nmore of the first"
+
+
+def test_numbered_items_at_page_edges_are_not_headers():
+    raw, pages = _paged(
+        ["Rules", f"1. {LONG_A}"],
+        [f"2. {LONG_B}", "   3. Every part restarts the list."],
+        ["   3. Every part restarts the list.", f"3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == set()
+
+
+def test_back_matter_right_after_a_last_heading_is_not_a_question():
+    raw = f"1. {LONG_A}\n2. {LONG_B}\n3.\n MIT OpenCourseWare\n http://ocw.mit.edu\n 6.034 Artificial Intelligence, Fall 2010\n"
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+# A sheet with one unnumbered problem: no heading at all, but real prose.
+
+SINGLE_PROBLEM = (
+    "                 Massachusetts Institute of Technology\n"
+    "                            Recitation 22\n"
+    "                          November 30, 2010\n"
+    "Examples 8.2 and 8.7 in the textbook\n"
+    "Romeo and Juliet start dating, but Juliet will be late on any date by a random amount X,\n"
+    "uniformly distributed over the interval [0, θ]. The parameter θ is unknown.\n"
+    " (a) How should Romeo use the lateness on their first date to update the distribution?\n"
+    " (b) Find the MAP estimate of θ based on the observation X = x.\n"
+    "MIT OpenCourseWare\n"
+    "http://ocw.mit.edu\n"
+)
+
+
+def test_an_unnumbered_single_problem_is_one_question():
+    [(body, first, end)] = segmenter.split_questions_with_lines(SINGLE_PROBLEM)
+    assert body.startswith("Romeo and Juliet start dating")  # not the title block or reading list
+    assert body.endswith("observation X = x.")
+    assert "(a) How should Romeo" in body
+    assert (first, end) == (4, 8)
+
+
+def test_the_whole_sheet_fallback_needs_real_prose():
+    assert segmenter.split_questions("   Recitation 22\n   November 30, 2010\nSee the textbook.\n") == []
+    gibberish = " ".join(["Q~¤ ¥§~} yG9<QyHE ­y{ ~{98:8¤ zq"] * 30)
+    assert segmenter.split_questions(gibberish) == []
+
+
+# Found by sweeping all 188 OCW files: tear-off sheets at the end of 6.034
+# quizzes and credit lines at the end of 6.041 recitations.
+
+
+def test_tear_off_sheets_after_the_last_question_are_dropped():
+    raw = (
+        f"Problem 1 {LONG_A}\nProblem 2 {LONG_B}\n"
+        "Tear off sheets—you need not hand in the tear off sheets\n"
+        "RULES:\nR0: IF (?X) goes to MIT, THEN (?X) is a muggle\n"
+        "This is a tear off sheet, with copies of drawings.\nGraph for Part 2A\n"
+    )
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+def test_question_headings_copied_onto_a_tear_off_sheet_are_not_questions():
+    raw = (
+        f"Problem 1 Rule Systems\n{LONG_A}\nProblem 2 Search\n{LONG_B}\n"
+        "Tear off sheet, you need not hand this in\n"
+        "Problem 1, Part A\nRules: P0 IF (OR '(?x) is a noob', '(?x) is disenchanted')\n"
+        "Problem 1, Part B\nA0: (Trinity is a noob)  A1: (Trinity loves Neo)  A2: (Neo is a noob)\n"
+        "Problem 2\n"
+        "MIT OpenCourseWare\nhttp://ocw.mit.edu\n6.034 Artificial Intelligence, Fall 2010, terms of use\n"
+    )
+    assert segmenter.split_questions(raw) == [f"Rule Systems\n{LONG_A}", f"Search\n{LONG_B}"]
+
+
+def test_credit_lines_are_removed_from_question_text():
+    raw = (
+        f"1. {LONG_A}\n                Image by MIT OpenCourseWare.\n   Figure 1\n"
+        f"2. {LONG_B}\nTextbook problems are courtesy of Athena Scientific, and are used with permission.\n"
+    )
+    assert segmenter.split_questions(raw) == [f"{LONG_A}\n\nFigure 1", LONG_B]
+
+
+def test_split_mark_counts_after_the_number():
+    # 18.06 exams total a question's parts in its heading: "1 (4+7=11 pts.)".
+    raw = f"1 (4+7=11 pts.) {LONG_A}\n2 (5 + 5 + 6 = 16 pts.) {LONG_B}\n3 (12 pts.) {LONG_C}\n"
+    assert segmenter.split_questions(raw) == [f"(4+7=11 pts.) {LONG_A}", f"(5 + 5 + 6 = 16 pts.) {LONG_B}", f"(12 pts.) {LONG_C}"]
+
+
+def test_headers_with_the_page_number_on_alternating_sides_are_one_header():
+    # Left pages print "2 Problem Set 11", right pages "Problem Set 11 3". The
+    # left-page form also looks like a heading ("2 Problem"), which used to
+    # take the place of the real "Problem 2." below it.
+    raw, pages = _paged(
+        ["Problem Set 11", f"Problem 1. {LONG_A}"],
+        ["2 Problem Set 11", f"Problem 2. {LONG_B}"],
+        ["Problem Set 11 3", "   more of the second problem", f"Problem 3. {LONG_C}"],
+        ["4 Problem Set 11", "   more of the third problem"],
+    )
+    assert segmenter.split_questions(raw, pages) == [
+        LONG_A,
+        f"{LONG_B}\nmore of the second problem",
+        f"{LONG_C}\nmore of the third problem",
+    ]
