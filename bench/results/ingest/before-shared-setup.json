@@ -1,23 +1,23 @@
 {
   "totals": {
     "all": {
-      "documents": 43,
-      "gold": 287,
-      "predicted": 297,
+      "documents": 44,
+      "gold": 291,
+      "predicted": 298,
       "correct": 233,
-      "precision": 0.785,
-      "recall": 0.812,
-      "f1": 0.798,
+      "precision": 0.782,
+      "recall": 0.801,
+      "f1": 0.791,
       "documents_all_correct": 35
     },
     "dev": {
-      "documents": 32,
-      "gold": 220,
-      "predicted": 230,
+      "documents": 33,
+      "gold": 224,
+      "predicted": 231,
       "correct": 179,
-      "precision": 0.778,
-      "recall": 0.814,
-      "f1": 0.796,
+      "precision": 0.775,
+      "recall": 0.799,
+      "f1": 0.787,
       "documents_all_correct": 27
     },
     "heldout": {
@@ -656,6 +656,24 @@
         "11"
       ],
       "extra": 0
+    },
+    {
+      "name": "6867-final-2003",
+      "split": "dev",
+      "gold": 4,
+      "predicted": 1,
+      "correct": 0,
+      "merged": [
+        "2",
+        "3",
+        "4",
+        "5"
+      ],
+      "cut": [],
+      "missed": [],
+      "header": [],
+      "no_context": [],
+      "extra": 1
     }
   ]
 }

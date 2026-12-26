@@ -39,8 +39,8 @@ python bench/seed_demo.py --api http://localhost:8000 --dry-run      # what woul
 LEARNIO_ADMIN_KEY=... python bench/seed_demo.py --api https://learnio-api.onrender.com
 ```
 
-A full local run loads 256 of the 258 PDFs and about 1,258 questions: 664
-from the original six courses (186 of 188 PDFs) and 594 from the seven added
+A full local run loads 256 of the 258 PDFs and about 1,251 questions: 664
+from the original six courses (186 of 188 PDFs) and 587 from the seven added
 in December 2026 (all 70 PDFs). The two 2011 18.06 files with unreadable fonts
 fail with an explanation. These figures were re-measured from the segmenter's
 output, with questions repeated within a course counted once, as the API does.
