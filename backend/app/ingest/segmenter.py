@@ -294,6 +294,19 @@ def _groups(heads: list[_Heading]) -> list[list[_Heading]]:
     return list(groups.values())
 
 
+_THIN = 20  # characters: the typical body of a numbered code line ("4. p = malloc(48);")
+
+
+def _thin(chain: list[_Heading]) -> bool:
+    """Whether a run is numbered lines of a listing rather than questions:
+    most of its items hold less than a short sentence. Questions, even short
+    ones, carry their marks and a sentence each."""
+    if len(chain) < 3:
+        return False
+    sizes = sorted(len(normalize(h.body)) for h in chain)
+    return sizes[len(sizes) // 2] < _THIN
+
+
 def _outer_problems(groups, chains, group, chain):
     """Prefer titled problems over the numbered parts nested inside them.
 
@@ -375,6 +388,7 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
         groups,
         key=lambda g: (
             g[0].family == "keyword" and len(chains[id(g)]) >= 2,
+            not _thin(chains[id(g)]),
             len(chains[id(g)]),
             g[0].family == "keyword",
             -min(h.indent for h in g),

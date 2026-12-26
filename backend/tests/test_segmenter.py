@@ -713,3 +713,18 @@ def test_a_closing_course_feedback_section_is_not_questions():
 def test_end_of_quiz_sign_off_is_stripped():
     raw = f"1. {LONG_A}\n2. {LONG_B}\n          End of Quiz II\n"
     assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+def test_numbered_code_lines_do_not_outrun_the_questions():
+    # A listing numbered "1." to "6." outnumbers the questions; its lines are not questions.
+    code = ["char *p, *q;", "", "p = malloc(48);", "q = malloc(16);", "a = p + 46;", "*a = 0;"]
+    raw = "\n".join(
+        [
+            "Consider the following code fragment:",
+            *[f" {n}. {line}" for n, line in enumerate(code, 1)],
+            f"      1. [7 points]: {LONG_A}",
+            f"      2. [5 points]: {LONG_B}",
+            f"      3. [5 points]: {LONG_C}",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [f"[7 points]: {LONG_A}", f"[5 points]: {LONG_B}", f"[5 points]: {LONG_C}"]
