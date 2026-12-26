@@ -79,7 +79,8 @@ test("tab order follows the page, every stop shows focus, and topics are one sto
   const order = [
     at(/^Skip to questions$/),
     at(/^LearnIO home$/),
-    at(/^Courses$/),
+    // On a course page the Courses button also names the course (shown on phones).
+    at(/^Courses/),
     at(/How it works/),
     at(/^Sign in$/),
     at(/^Questions$/),

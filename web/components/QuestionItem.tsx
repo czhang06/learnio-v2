@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import ImageViewer from "@/components/ImageViewer";
 import QuestionText from "@/components/QuestionText";
 import { imageUrl } from "@/lib/api";
 import { useAccount } from "@/lib/account";
@@ -58,6 +59,16 @@ function SharedSetup({ blocks }: { blocks: Block[] }) {
   );
 }
 
+/** Alt text for a question's image: its extracted text, cut at a word
+ * boundary so it never stops mid-word. */
+function altText(text: string): string {
+  const flat = text.replace(/\s+/g, " ").trim();
+  if (flat.length <= 300) return flat;
+  const cut = flat.slice(0, 300);
+  const space = cut.lastIndexOf(" ");
+  return (space > 200 ? cut.slice(0, space) : cut) + "…";
+}
+
 /** The oval you fill in on an answer sheet; the button's label says the rest. */
 function Oval() {
   return <span className="mark-oval" aria-hidden="true" />;
@@ -86,6 +97,16 @@ export default function QuestionItem({
     if (img && img.complete && img.naturalWidth === 0) setImageFailed(true);
   }, []);
   const saved = account.saved.has(question.id);
+  // The full-screen viewer, and the button that opened it (focus goes back
+  // there when it closes).
+  const [zoomed, setZoomed] = useState(false);
+  const zoomButton = useRef<HTMLButtonElement>(null);
+  const alt =
+    "Question " +
+    number +
+    (context ? ", below the setup it shares with earlier questions" : "") +
+    ": " +
+    altText(question.text);
 
   function toggleSave() {
     setSaveError(false);
@@ -157,29 +178,68 @@ export default function QuestionItem({
                 ref={image}
                 className="question-image"
                 src={imageUrl(question.image_url)}
-                alt={
-                  "Question " +
-                  number +
-                  (context
-                    ? ", below the setup it shares with earlier questions"
-                    : "") +
-                  ": " +
-                  question.text.replace(/\s+/g, " ").slice(0, 300)
-                }
+                alt={alt}
                 width={question.image_width ?? undefined}
                 height={question.image_height ?? undefined}
                 loading={number <= 2 ? "eager" : "lazy"}
                 decoding="async"
                 onError={() => setImageFailed(true)}
+                // A tap on the image opens the viewer too; the Enlarge
+                // button below is the way in for keyboards and screen readers.
+                onClick={() => setZoomed(true)}
                 // The first question is usually the largest thing on screen: fetch it first.
                 {...(number === 1 ? { fetchPriority: "high" as const } : {})}
               />
             </div>
-            <details className="question-as-text no-print">
-              <summary>Show as text</summary>
-              {context && <SharedSetup blocks={context} />}
-              <QuestionText blocks={parsed.blocks} />
-            </details>
+            <div
+              className="question-tools no-print"
+              style={
+                question.image_width
+                  ? { maxWidth: question.image_width + "px" }
+                  : undefined
+              }
+            >
+              <details className="question-as-text">
+                <summary>Show as text</summary>
+                {context && <SharedSetup blocks={context} />}
+                <QuestionText blocks={parsed.blocks} />
+              </details>
+              <button
+                ref={zoomButton}
+                type="button"
+                className="question-zoom"
+                aria-haspopup="dialog"
+                onClick={() => setZoomed(true)}
+              >
+                <svg
+                  aria-hidden="true"
+                  width="14"
+                  height="14"
+                  viewBox="0 0 14 14"
+                >
+                  <path
+                    d="M1 5V1h4M9 1h4v4M13 9v4H9M5 13H1V9"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                  />
+                </svg>
+                Enlarge<span className="sr-note"> question {number}</span>
+              </button>
+            </div>
+            {zoomed && (
+              <ImageViewer
+                src={imageUrl(question.image_url)}
+                alt={alt}
+                title={"Question " + number}
+                width={question.image_width}
+                height={question.image_height}
+                onClose={() => {
+                  setZoomed(false);
+                  zoomButton.current?.focus();
+                }}
+              />
+            )}
           </>
         ) : (
           <>
