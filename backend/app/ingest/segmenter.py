@@ -287,6 +287,37 @@ def _join_marks_line(body: str) -> str:
     return "\n".join([lines[0].rstrip() + " " + lines[1].strip(), *lines[2:]])
 
 
+def _text_above_marks(raw: str, h: "_Heading", floor: int) -> int | None:
+    """Where a question's first line starts when the extractor put it above
+    the heading: "10. [6 points]:" alone on its line, the line before it far
+    right of the heading's column and stopping mid-sentence, and the line
+    after it carrying on that sentence in lower case. That is "10. [6
+    points]: Ben proposes ... use chroot() to / run each service ..." printed
+    as one paragraph. Returns None when the text sits where it should.
+    """
+    end = raw.find("\n", h.body_start)
+    if h.match["marks"] and "\n" in raw[h.match.end() : h.body_start]:
+        after = h.body_start  # the marks were part of the heading
+    elif end > 0 and _BODY_MARKS.fullmatch(raw[h.body_start : end].rstrip()):
+        after = re.compile(r"\s*").match(raw, end).end()
+    else:
+        return None
+    if not re.match(r"[a-z]", raw[after : after + 1]):
+        return None
+    top = max(raw.rfind("\n", 0, h.match.start()), raw.rfind("\f", 0, h.match.start())) + 1
+    if top <= floor:
+        return None
+    above = max(raw.rfind("\n", 0, top - 1), raw.rfind("\f", 0, top - 1)) + 1
+    line = raw[max(above, floor) : top - 1]
+    if (
+        len(line) - len(line.lstrip()) < h.indent + _SETUP_OUTDENT
+        or not re.search(r"[A-Za-z]{3}", line)
+        or re.search(r"[.?!:;)]\s*$", line)
+    ):
+        return None
+    return max(above, floor)
+
+
 def _marks_prefix(marks: str | None) -> str:
     """Restate margin marks the way a question body conventionally opens."""
     if not marks:
@@ -551,6 +582,13 @@ def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]
     stops = sorted([h.match.start() for h in kept] + cuts)
     ends = [_content_end(raw, h.body_start, next((s for s in stops if s > h.match.start()), len(raw))) for h in kept]
     setups = _setups(raw, kept, ends)
+    lifted = {}  # question -> start of its first line, printed above its heading
+    for k in range(1, len(kept)):
+        if k not in setups:
+            above = _text_above_marks(raw, kept[k], kept[k - 1].body_start)
+            if above is not None:
+                lifted[k] = above
+                ends[k - 1] = _content_end(raw, kept[k - 1].body_start, min(ends[k - 1], above))
     scopes = _lead_ins(raw, kept, ends, setups)
     for k, setup in setups.items():  # a setup is cut from the end of the question before it
         if k > 0:
@@ -578,7 +616,13 @@ def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]
             hang = begin - (max(raw.rfind("\n", 0, begin), raw.rfind("\f", 0, begin)) + 1)
             body = clean_layout(_SIGN_OFF.sub("", without_headers(raw[begin:end], begin)), hang)
             body = re.sub(r"^[,;:]\s*", "", body)  # "Quiz 1, Question 1, Rules": drop the joining comma
-            body = _join_marks_line(_marks_prefix(m["marks"]) + body)
+            body = _marks_prefix(m["marks"]) + body
+            if k in lifted:  # the first line goes back after the marks
+                cut = _BODY_MARKS.match(body)
+                cut = cut.end() if cut else len(_marks_prefix(m["marks"]))
+                body = body[:cut].rstrip() + " " + raw[lifted[k] : start].strip() + "\n" + body[cut:].lstrip()
+                start = lifted[k]
+            body = _join_marks_line(body)
         if k in setups:
             start = setups[k]
             setup = setup_texts[k]

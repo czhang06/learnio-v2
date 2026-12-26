@@ -1037,3 +1037,26 @@ def test_asking_for_your_name_and_id_is_not_a_question():
         ]
     )
     assert segmenter.split_questions(raw) == [f"{LONG_A} {LONG_B}", f"{LONG_C} {LONG_B}"]
+
+
+def test_a_first_line_printed_above_its_lone_mark_count_goes_back_after_it():
+    raw = "\n".join(
+        [
+            "     9. [8 points]: Suggest an alternative design for the log that does not assume",
+            "     any long-running user process.",
+            "                   Ben proposes another strawman alternative: simply use chroot() to",
+            "     10. [6 points]:",
+            "     run each service process in a separate directory root. Explain why Ben's approach",
+            "     is faulty.",
+            "     11. [6 points]:",
+            "     xv6 holds the lock while it scans the process table. Why?",
+        ]
+    )
+    bodies = segmenter.split_questions(raw)
+    assert bodies[0].endswith("any long-running user process.")
+    assert bodies[1] == (
+        "[6 points]: Ben proposes another strawman alternative: simply use chroot() to\n"
+        "run each service process in a separate directory root. Explain why Ben's approach\n"
+        "is faulty."
+    )
+    assert bodies[2].startswith("[6 points]:\nxv6 holds")  # nothing above it to lift
