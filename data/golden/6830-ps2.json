@@ -1,0 +1,82 @@
+{
+  "pdf": "6-830-database-systems-fall-2010/practice/ps2.pdf",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under \"Part N - Title\" sections, whose setup sits at the left margin; it belongs to the question right after it, as does a paragraph between two questions. Question 3's own list of four queries (\"1. SELECT managers.name\" to \"4. SELECT ...\") and its parts a. to f. belong to it. A question that needs setup printed before an earlier question (the code it asks about, a scenario, \"Consider the following loop nest for Questions 8 - 14\") lists a phrase from that setup as `context`: the question is shown alone, so it must carry that setup with it.",
+  "running_headers": [
+    "6.830 Problem Set 2"
+  ],
+  "questions": [
+    {
+      "number": "1",
+      "start": "We show two SQL queries over the NSF database used in Problem Set 1 below.",
+      "end": "AND g.org = o2.id;"
+    },
+    {
+      "number": "2",
+      "start": "Query 2: SELECT f.name as field_name",
+      "end": "AND gp.programid > 400;",
+      "context": "For the following two queries, answer these questions:"
+    },
+    {
+      "number": "3",
+      "start": "Use EXPLAIN to find the query plans (including access methods types and join algorithms) for the following four queries",
+      "end": "State assumptions underlying your answer, if any."
+    },
+    {
+      "number": "4",
+      "start": "Ben Bitdiddle is building a database to catatog the sport he invented",
+      "end": "How much time is devoted to I/O if the database used the unclustered B+ Tree?"
+    },
+    {
+      "number": "5",
+      "start": "Would the results change if he used a clustered B+ Tree rather than unclustered?",
+      "end": "Justify your answer.",
+      "context": "Ben creates an unclustered B+Tree over P.favorite food."
+    },
+    {
+      "number": "6",
+      "start": "Ben hates when his favorite team, The Rumblers, loses at home.",
+      "end": "supposing that only heap files were available."
+    },
+    {
+      "number": "7",
+      "start": "Draw the query plan you think the database would use for this query given that Ben had created a clustered",
+      "end": "over PT.tid.",
+      "context": "Ben hates when his favorite team, The Rumblers, loses at home."
+    },
+    {
+      "number": "8",
+      "start": "Estimate the cost difference between the above two plans.",
+      "end": "Estimate the cost difference between the above two plans.",
+      "context": "Ben hates when his favorite team, The Rumblers, loses at home."
+    },
+    {
+      "number": "9",
+      "start": "Now suppose that the indices were not clustered",
+      "end": "Estimate the cost of the plan from Q7 if the indices are not clustered.",
+      "context": "Ben hates when his favorite team, The Rumblers, loses at home."
+    },
+    {
+      "number": "10",
+      "start": "Mary Monster has been creating a game with monsters.",
+      "end": "to come to these conclusions)."
+    },
+    {
+      "number": "11",
+      "start": "Draw an Entity Relationship (ER) diagram for the data Mary wants to store.",
+      "end": "for the data Mary wants to store.",
+      "context": "Mary Monster has been creating a game with monsters."
+    },
+    {
+      "number": "12",
+      "start": "Use your ER diagram to derive good schema for Mary’s database",
+      "end": "and other factors such as overall size.",
+      "context": "Mary Monster has been creating a game with monsters."
+    },
+    {
+      "number": "13",
+      "start": "Explain the tradeoffs between the schema Mary suggested and the one you designed.",
+      "end": "wanted to learn about the history of attacks?)",
+      "context": "Mary Monster has been creating a game with monsters."
+    }
+  ]
+}

@@ -405,17 +405,38 @@ def _opening(text: str) -> str:
     return normalize(text).lower()[:80]
 
 
+@dataclass
+class Segment:
+    """One question found in a document.
+
+    `first` and `end` are line indexes into the document text (end exclusive),
+    covering the question from its setup or heading to its last line of
+    content, so a caller with each line's position on the page can find the
+    question in the PDF. `context` is setup printed before an earlier question
+    that this one depends on too ("Consider the following loop nest for
+    Questions 8 - 14" and its code): questions are shown one at a time, so it
+    is shown above the question. `context_lines` are its line ranges.
+    """
+
+    text: str
+    first: int
+    end: int
+    context: str = ""
+    context_lines: tuple[tuple[int, int], ...] = ()
+
+
 def split_questions(raw: str, pages: list[int] | None = None) -> list[str]:
-    """Split exam text into question bodies (see `split_questions_with_lines`)."""
-    return [body for body, _, _ in split_questions_with_lines(raw, pages)]
+    """Split exam text into question bodies (see `segment_questions`)."""
+    return [q.text for q in segment_questions(raw, pages)]
 
 
 def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list[tuple[str, int, int]]:
-    """Split exam text into questions: (body, first line, end line) for each.
+    """(body, first line, end line) for each question (see `segment_questions`)."""
+    return [(q.text, q.first, q.end) for q in segment_questions(raw, pages)]
 
-    Lines are indexes into `raw.split("\n")`, end exclusive, covering the
-    question from its heading to its last line of content, so a caller with
-    each line's position on the page can find the question in the PDF.
+
+def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]:
+    """Split exam text into questions.
 
     Every line that could start a question is a candidate. Candidates are
     grouped by style, and the group whose numbers run 1, 2, 3... furthest is
@@ -440,7 +461,7 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
     if not heads:
         heads, extras = extras, []
     if not heads:
-        return _whole_sheet(raw)
+        return [Segment(*q) for q in _whole_sheet(raw)]
     groups = _groups(heads)
     chains = {id(g): _longest_chain(g) for g in groups}
     group = max(
@@ -505,7 +526,7 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
         top = raw.count("\n", 0, begin)
         return "\n".join(line for k, line in enumerate(text.split("\n")) if top + k not in headers)
 
-    questions: list[tuple[str, int, int]] = []
+    questions: list[Segment] = []
     for k, h in enumerate(kept):
         if k in groups and groups[k] < 0:
             continue  # merged into the question before it
@@ -527,8 +548,8 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
             body = lead + setup + "\n\n" + rest
         if len(normalize(body)) >= _MIN_CHARS:
             first = raw.count("\n", 0, start)
-            questions.append((body, first, raw.count("\n", 0, end) + 1))
-    return questions or _whole_sheet(raw)
+            questions.append(Segment(body, first, raw.count("\n", 0, end) + 1))
+    return questions or [Segment(*q) for q in _whole_sheet(raw)]
 
 
 # The MIT systems-quiz layout (6.828, 6.858, 6.830, 6.033): questions

@@ -1,0 +1,106 @@
+{
+  "pdf": "6-035-computer-language-engineering-spring-2010/quiz3-2009.pdf",
+  "notes": "Questions are headed \"Question N. Title (P Points)\" at the left margin, as is their setup: a lead-in such as \"Consider the following loop for Questions 3 and 4:\" with its code belongs to the first question it names. A question that needs setup printed before an earlier question (the code it asks about, a scenario, \"Consider the following loop nest for Questions 8 - 14\") lists a phrase from that setup as `context`: the question is shown alone, so it must carry that setup with it.",
+  "running_headers": [
+    "6.035 Quiz 3"
+  ],
+  "questions": [
+    {
+      "number": "1",
+      "start": "Consider the following code for Questions 1 and 2.",
+      "end": "basic and dependent induction variables for the inner loop."
+    },
+    {
+      "number": "2",
+      "start": "Identify the basic and dependent induction variables for the outer loop.",
+      "end": "for the outer loop.",
+      "context": "Consider the following code for Questions 1 and 2."
+    },
+    {
+      "number": "3",
+      "start": "Consider the following loop for Questions 3 and 4",
+      "end": "How many cycles are required for each iteration of the above loop?"
+    },
+    {
+      "number": "4",
+      "start": "Create a more efficient version of the loop by unrolling the loop once",
+      "end": "and rescheduling the instructions.",
+      "context": "Consider the following loop for Questions 3 and 4"
+    },
+    {
+      "number": "5",
+      "start": "Consider the following CFG for Questions 5-7",
+      "end": "c has _____ webs."
+    },
+    {
+      "number": "6",
+      "start": "Draw the interference graph for the webs you defined in Question 5.",
+      "end": "with the subscripted variable that the web represents.",
+      "context": "Consider the following CFG for Questions 5-7"
+    },
+    {
+      "number": "7",
+      "start": "What is the minimum number of colors needed to color your interference graph",
+      "end": "heuristic given in class?",
+      "context": "Consider the following CFG for Questions 5-7"
+    },
+    {
+      "number": "8",
+      "start": "Consider the following loop nest for Questions 8 - 14.",
+      "end": "Draw the dependences between A[i, j] and A[i+1, j-1]."
+    },
+    {
+      "number": "9",
+      "start": "What is the type of dependence between A[i, j] and A[i+1, j-1]?",
+      "end": "TRUE ANTI OUTPUT",
+      "context": "Consider the following loop nest for Questions 8 - 14."
+    },
+    {
+      "number": "10",
+      "start": "What is the dependence vector A[i, j] and A[i+1, j-1]?",
+      "end": "What is the dependence vector A[i, j] and A[i+1, j-1]?",
+      "context": "Consider the following loop nest for Questions 8 - 14."
+    },
+    {
+      "number": "11",
+      "start": "Draw the dependences between A[i, j] and A[i-1, j].",
+      "end": "Draw the dependences between A[i, j] and A[i-1, j].",
+      "context": "Consider the following loop nest for Questions 8 - 14."
+    },
+    {
+      "number": "12",
+      "start": "What is the type of dependence between A[i, j] and A[i-1, j]?",
+      "end": "TRUE ANTI OUTPUT",
+      "context": "Consider the following loop nest for Questions 8 - 14."
+    },
+    {
+      "number": "13",
+      "start": "What is the dependence vector A[i, j] and A[i-1, j]?",
+      "end": "What is the dependence vector A[i, j] and A[i-1, j]?",
+      "context": "Consider the following loop nest for Questions 8 - 14."
+    },
+    {
+      "number": "14",
+      "start": "Select one: a. Neither loop is parallelizable.",
+      "end": "d. Both loops are parallelizable.",
+      "context": "Consider the following loop nest for Questions 8 - 14."
+    },
+    {
+      "number": "15",
+      "start": "Consider the following code for Questions 15 - 17.",
+      "end": "Explain all the reasons why this loop is not parallelizable."
+    },
+    {
+      "number": "16",
+      "start": "Rewrite the code so that a parallelizing compiler can efficiently compile the code",
+      "end": "the parallelizing compiler will parallelize.",
+      "context": "Consider the following code for Questions 15 - 17."
+    },
+    {
+      "number": "17",
+      "start": "If you execute your modified loop on a single core machine",
+      "end": "original loop? Why?",
+      "context": "Consider the following code for Questions 15 - 17."
+    }
+  ]
+}

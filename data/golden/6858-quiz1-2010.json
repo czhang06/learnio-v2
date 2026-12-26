@@ -1,6 +1,6 @@
 {
   "pdf": "6-858-computer-systems-security-fall-2014/quiz1-2010.pdf",
-  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions. Questions 1 to 8 are one-line values (\"X = 45, Y = 0\") for a single instruction, so they are one question with their setup.",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions. Questions 1 to 8 are one-line values (\"X = 45, Y = 0\") for a single instruction, so they are one question with their setup. A question that needs setup printed before an earlier question (the code it asks about, a scenario, \"Consider the following loop nest for Questions 8 - 14\") lists a phrase from that setup as `context`: the question is shown alone, so it must carry that setup with it.",
   "questions": [
     {
       "number": "1-8",
@@ -15,12 +15,14 @@
     {
       "number": "10",
       "start": "if the above code is executed as part of an XFI module",
-      "end": "executed as part of an XFI module?"
+      "end": "executed as part of an XFI module?",
+      "context": "Consider the following C code:"
     },
     {
       "number": "11",
       "start": "if the above code is executed under control-flow enforcement",
-      "end": "(no XFI)?"
+      "end": "(no XFI)?",
+      "context": "Consider the following C code:"
     },
     {
       "number": "12",

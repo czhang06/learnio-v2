@@ -15,6 +15,12 @@ A golden file may also list `running_headers`: text printed at the top or
 bottom of its pages ("Recitation 15"). A question whose text includes one is
 not counted as right, so a header left inside a question shows up.
 
+A golden question may list `context`: one or more phrases from setup printed
+before an earlier question that this one needs ("Consider the following loop
+nest for Questions 8 - 14"). Questions are shown one at a time, so a question
+counts as right only if each phrase is in its text or in the context shown
+above it.
+
     python bench/ingest_eval.py              # table + totals
     python bench/ingest_eval.py --json out   # also write results as JSON
     python bench/ingest_eval.py -v 6041      # show mistakes for matching files
@@ -34,7 +40,7 @@ sys.path.insert(0, str(ROOT / "backend"))
 warnings.filterwarnings("ignore", category=FutureWarning)  # PyMuPDF's fitz alias
 
 from app.ingest.pdf_extract import extract_layout, extract_text  # noqa: E402,F401
-from app.ingest.segmenter import split_questions  # noqa: E402
+from app.ingest.segmenter import segment_questions  # noqa: E402
 
 GOLDEN = ROOT / "data" / "golden"
 PDFS = ROOT / "data" / "ocw"
@@ -44,10 +50,11 @@ def norm(text: str) -> str:
     return re.sub(r"\s+", " ", unicodedata.normalize("NFKC", text)).strip().lower()
 
 
-def segment(pdf: bytes) -> list[str]:
-    """The segmentation under test: the same steps the ingestion worker runs."""
+def segment(pdf: bytes) -> list[tuple[str, str]]:
+    """The segmentation under test, the same steps the ingestion worker runs:
+    (text, context shown above it) for each question."""
     layout = extract_layout(pdf)
-    return split_questions(layout.text, [line.page for line in layout.lines])
+    return [(q.text, q.context) for q in segment_questions(layout.text, [line.page for line in layout.lines])]
 
 
 @dataclass
@@ -61,6 +68,7 @@ class DocResult:
     cut: list[str] = field(default_factory=list)  # start found but its end is not in that piece
     missed: list[str] = field(default_factory=list)  # start in no piece at all
     header: list[str] = field(default_factory=list)  # matched, but carries a running header
+    no_context: list[str] = field(default_factory=list)  # matched, but without setup it needs from earlier
     extra: int = 0  # pieces that matched nothing
 
     @property
@@ -73,11 +81,21 @@ class DocResult:
 
 
 def score(
-    name: str, gold: list[dict], pieces: list[str], split: str = "dev", headers: list[str] = ()
+    name: str,
+    gold: list[dict],
+    pieces: list[str],
+    split: str = "dev",
+    headers: list[str] = (),
+    contexts: list[str] | None = None,
 ) -> DocResult:
     starts = [norm(q["start"]) for q in gold]
     ends = [norm(q["end"]) for q in gold]
     texts = [norm(p) for p in pieces]
+    shown = [norm(c) for c in contexts] if contexts is not None else [""] * len(pieces)
+    needs = [
+        [norm(c) for c in ([q["context"]] if isinstance(q.get("context"), str) else q.get("context", []))]
+        for q in gold
+    ]
     headers = [norm(h) for h in headers]
     result = DocResult(name=name, split=split, gold=len(gold), predicted=len(pieces), correct=0)
     matched_piece: set[int] = set()
@@ -99,6 +117,9 @@ def score(
         if hit is not None and any(h in texts[hit] for h in headers):
             matched_piece.add(hit)
             result.header.append(q["number"])
+        elif hit is not None and not all(c in shown[hit] + " " + texts[hit] for c in needs[i]):
+            matched_piece.add(hit)
+            result.no_context.append(q["number"])
         elif hit is not None:
             matched_piece.add(hit)
             result.correct += 1
@@ -116,9 +137,17 @@ def run(pattern: str = "") -> list[DocResult]:
         if pattern not in path.stem:
             continue
         doc = json.loads(path.read_text())
-        pieces = segment((PDFS / doc["pdf"]).read_bytes())
+        found = segment((PDFS / doc["pdf"]).read_bytes())
+        pieces, contexts = [text for text, _ in found], [context for _, context in found]
         results.append(
-            score(path.stem, doc["questions"], pieces, doc.get("split", "dev"), doc.get("running_headers", []))
+            score(
+                path.stem,
+                doc["questions"],
+                pieces,
+                doc.get("split", "dev"),
+                doc.get("running_headers", []),
+                contexts,
+            )
         )
     return results
 
@@ -161,6 +190,8 @@ def main() -> None:
             problems.append(f"missed {','.join(r.missed)}")
         if r.header:
             problems.append(f"running header in {','.join(r.header)}")
+        if r.no_context:
+            problems.append(f"setup missing in {','.join(r.no_context)}")
         if r.extra:
             problems.append(f"{r.extra} extra")
         line = f"{r.name:<20} {r.gold:>4} {r.predicted:>5} {r.correct:>5} {r.precision:>5.0%} {r.recall:>6.0%}"

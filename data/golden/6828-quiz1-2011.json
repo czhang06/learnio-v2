@@ -1,7 +1,7 @@
 {
   "pdf": "6-828-operating-system-engineering-fall-2012/quiz1-2011.pdf",
   "split": "heldout",
-  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions.",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions. A question that needs setup printed before an earlier question (the code it asks about, a scenario, \"Consider the following loop nest for Questions 8 - 14\") lists a phrase from that setup as `context`: the question is shown alone, so it must carry that setup with it.",
   "running_headers": [
     "Name:"
   ],
@@ -39,22 +39,29 @@
     {
       "number": "7",
       "start": "Ben separates the user and kernel address spaces.",
-      "end": "Why is this necessary?"
+      "end": "Why is this necessary?",
+      "context": "Currently, the JOS kernel reserves part of every user environment’s address space"
     },
     {
       "number": "8",
       "start": "Ben modifies alltraps (which runs from the trampoline page)",
-      "end": "In fact, it will load the kernel page directory. Why?"
+      "end": "In fact, it will load the kernel page directory. Why?",
+      "context": "Ben separates the user and kernel address spaces."
     },
     {
       "number": "9",
       "start": "When Ben runs his code, he finds that it executes the lcr3",
-      "end": "Why and how can he fix this?"
+      "end": "Why and how can he fix this?",
+      "context": [
+        "Ben modifies alltraps",
+        "Ben separates the user and kernel address spaces."
+      ]
     },
     {
       "number": "10",
       "start": "Ben fixes this problem and then discovers that he needs to rewrite sys_cputs",
-      "end": "how Ben can fix sys_cputs."
+      "end": "how Ben can fix sys_cputs.",
+      "context": "Ben separates the user and kernel address spaces."
     }
   ]
 }

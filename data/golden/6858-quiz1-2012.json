@@ -1,0 +1,70 @@
+{
+  "pdf": "6-858-computer-systems-security-fall-2014/quiz1-2012.pdf",
+  "split": "heldout",
+  "notes": "Questions are numbered \"N. [x points]:\" and indented under Roman-numeral sections. A section's setup (scenario, code, tables) and any lead-in printed between two questions belong to the question right after them. The closing course-feedback section (\"We'd like to hear your opinions about ...\") is not questions. A question that needs setup printed before an earlier question (the code it asks about, a scenario, \"Consider the following loop nest for Questions 8 - 14\") lists a phrase from that setup as `context`: the question is shown alone, so it must carry that setup with it.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Consider the following C program, where an adversary can supply arbitrary input on stdin.",
+      "end": "terminator stack canaries for return addresses. (Stack grows down.)"
+    },
+    {
+      "number": "2",
+      "start": "void (*f)(void); // function pointer",
+      "end": "Assume strcpy is compiled with Baggy. (Stack grows down.)",
+      "context": "Consider the following C program, where an adversary can supply arbitrary input on stdin."
+    },
+    {
+      "number": "3",
+      "start": "Ben Bitdiddle is modifying OKWS to use Capsicum.",
+      "end": "/cores/servicename."
+    },
+    {
+      "number": "4",
+      "start": "Ben also considers replacing the oklogd component with a single log file",
+      "end": "Be as specific as possible.",
+      "context": "Ben Bitdiddle is modifying OKWS to use Capsicum."
+    },
+    {
+      "number": "5",
+      "start": "What advantages could an oklogd-based design have over giving each service a file",
+      "end": "descriptor to the log file?",
+      "context": [
+        "Ben Bitdiddle is modifying OKWS to use Capsicum.",
+        "Ben also considers replacing the oklogd component with a single log file"
+      ]
+    },
+    {
+      "number": "6",
+      "start": "Ben Bitdiddle is designing a file server that clients connect to over the network",
+      "end": "Discuss both for Kerberos and for SSL/TLS."
+    },
+    {
+      "number": "7",
+      "start": "Suppose an adversary learns the server’s private key as above",
+      "end": "Discuss both for Kerberos and for SSL/TLS.",
+      "context": "Ben Bitdiddle is designing a file server that clients connect to over the network"
+    },
+    {
+      "number": "8",
+      "start": "Would Yichen Xie’s PHP static analysis tool for SQL injection bugs",
+      "end": "if (my_validate()) {"
+    },
+    {
+      "number": "9",
+      "start": "mysql_query(\"SELECT .. $n\");",
+      "end": "if (check_arg(’id’)) {",
+      "context": "Would Yichen Xie’s PHP static analysis tool for SQL injection bugs"
+    },
+    {
+      "number": "10",
+      "start": "Consider the following Javascript code:",
+      "end": "assuming the application-specific prefix is p_?"
+    },
+    {
+      "number": "11",
+      "start": "Ben Bitdiddle is taking 6.858.",
+      "end": "the cookie signature scheme is secure, etc."
+    }
+  ]
+}
