@@ -2049,10 +2049,17 @@ body {
 .follow-undo {
   display: none;
 }
-.follow-button[aria-pressed="true"]:is(:hover, :focus-visible) .follow-now {
-  display: none;
+/* "Following" is hidden visually, not with display: none, so the button keeps
+ * its accessible name while "Unfollow" shows on hover or keyboard focus. */
+.follow-button[aria-pressed="true"]:not([data-fresh]):is(:hover, :focus-visible) .follow-now {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
-.follow-button[aria-pressed="true"]:is(:hover, :focus-visible) .follow-undo {
+.follow-button[aria-pressed="true"]:not([data-fresh]):is(:hover, :focus-visible) .follow-undo {
   display: inline;
 }
 
@@ -2258,4 +2265,27 @@ body {
 }
 .signin-dev-row .field {
   flex: 1 1 12rem;
+}
+
+/* ---------- touch ---------- */
+
+/* On touch screens, small text controls get a finger-sized hit area (44px
+ * tall) without changing how they look: padding, not new boxes. */
+@media (pointer: coarse) {
+  .question-as-text summary {
+    padding-block: 0.75rem;
+  }
+  .question-as-text[open] summary {
+    margin-bottom: 0;
+  }
+  .topbar-link {
+    padding-block: 0.75rem;
+  }
+  .option,
+  .choice {
+    min-height: 44px;
+  }
+  .save-button {
+    padding-block: 0.625rem;
+  }
 }

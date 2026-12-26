@@ -83,6 +83,8 @@ export default function SignInOptions({
               onChange={(e) => setUsername(e.target.value)}
               placeholder="ada"
               autoComplete="off"
+              autoCapitalize="none"
+              spellCheck={false}
             />
             <button type="submit" className="btn-quiet">
               Use a test account

@@ -1,5 +1,6 @@
 import "server-only";
 import type { Course, QuestionPage } from "@/lib/api";
+import { sortTopics } from "@/lib/api";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
 
@@ -37,7 +38,7 @@ export async function serverFindCourse(slug: string): Promise<{ course?: Course;
 }
 
 export const serverListTopics = (code: string) =>
-  get<string[]>("/api/courses/" + encodeURIComponent(code) + "/topics");
+  get<string[]>("/api/courses/" + encodeURIComponent(code) + "/topics").then((t) => (t ? sortTopics(t) : t));
 
 export function serverListQuestions(code: string, topic: string | undefined) {
   const params = new URLSearchParams({ course_code: code, limit: "20" });

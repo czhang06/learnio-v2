@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import QuestionText from "@/components/QuestionText";
 import { imageUrl } from "@/lib/api";
 import { useAccount } from "@/lib/account";
@@ -55,6 +55,15 @@ export default function QuestionItem({
   const parsed = useMemo(() => parseQuestion(question.text), [question.text]);
   const account = useAccount();
   const [saveError, setSaveError] = useState(false);
+  // The printed image didn't load (the API went away, or the file is
+  // missing): show the extracted text instead of a broken image.
+  const [imageFailed, setImageFailed] = useState(false);
+  const image = useRef<HTMLImageElement>(null);
+  // An image in the server's HTML can fail before React is listening.
+  useEffect(() => {
+    const img = image.current;
+    if (img && img.complete && img.naturalWidth === 0) setImageFailed(true);
+  }, []);
   const saved = account.saved.has(question.id);
 
   function toggleSave() {
@@ -118,12 +127,13 @@ export default function QuestionItem({
         )}
       </div>
       <div className="question-body">
-        {question.image_url ? (
+        {question.image_url && !imageFailed ? (
           <>
             {/* The question as printed: matrices, maths and figures survive
                 here, unlike in the extracted text. */}
             <div className="question-paper">
               <img
+                ref={image}
                 className="question-image"
                 src={imageUrl(question.image_url)}
                 alt={
@@ -136,6 +146,7 @@ export default function QuestionItem({
                 height={question.image_height ?? undefined}
                 loading={number <= 2 ? "eager" : "lazy"}
                 decoding="async"
+                onError={() => setImageFailed(true)}
                 // The first question is usually the largest thing on screen: fetch it first.
                 {...(number === 1 ? { fetchPriority: "high" as const } : {})}
               />
