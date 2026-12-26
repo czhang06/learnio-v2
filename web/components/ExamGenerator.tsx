@@ -202,6 +202,9 @@ export default function ExamGenerator({ course, topics }: Props) {
         },
         clientId,
       );
+      // The new sheet opens below the setup form, out of sight on a phone
+      // and often on a laptop: bring its title into view and focus.
+      focusSheet.current = result.questions.length > 0;
       show(result);
       if (result.attempt_id) setHistoryKey((k) => k + 1);
     } catch (err) {
@@ -249,6 +252,7 @@ export default function ExamGenerator({ course, topics }: Props) {
             type="number"
             min={1}
             max={100}
+            required
             className="field field-narrow"
             value={num}
             onChange={(e) => setNum(e.target.value)}
@@ -293,7 +297,22 @@ export default function ExamGenerator({ course, topics }: Props) {
         </div>
       </form>
 
-      <div aria-live="polite">
+      {/* A short announcement, rather than a live region around the whole
+          exam, which would read every question aloud. */}
+      <p className="sr-note" role="status">
+        {busy
+          ? ""
+          : exam && exam.questions.length === 0
+            ? "No questions match these settings."
+            : exam
+              ? "Practice exam ready: " +
+                exam.questions.length +
+                " question" +
+                (exam.questions.length === 1 ? "" : "s") +
+                "."
+              : ""}
+      </p>
+      <div>
         {exam && exam.questions.length === 0 && (
           <div className="empty">
             <p className="empty-title">No questions match these settings</p>
@@ -367,6 +386,9 @@ export default function ExamGenerator({ course, topics }: Props) {
                 <span className="hint">
                   {Object.values(marks).filter((m) => m).length} of{" "}
                   {exam.questions.length} marked
+                  {Object.values(marks).filter((m) => m).length <
+                    exam.questions.length &&
+                    ". Any you leave blank are handed in as not marked."}
                 </span>
               </div>
             )}

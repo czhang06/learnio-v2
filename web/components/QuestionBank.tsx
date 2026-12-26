@@ -190,8 +190,25 @@ export default function QuestionBank({
       if (pickedRef.current === next) show(next, page);
     } catch (err) {
       if (pickedRef.current !== next) return;
+      // Put the filter back on the topic still shown, so the picked oval
+      // never claims questions that aren't on screen.
+      pickedRef.current = topic;
+      setPicked(topic);
+      const shownQuery =
+        topic === SAVED
+          ? "?saved=1"
+          : topic
+            ? "?topic=" + encodeURIComponent(topic)
+            : "";
+      window.history.replaceState(null, "", pathname + shownQuery);
       setSwitching(false);
-      setError(errorMessage(err));
+      const name =
+        next === SAVED
+          ? "your saved questions"
+          : next
+            ? "questions on " + next
+            : "all questions";
+      setError("Couldn't load " + name + ". " + errorMessage(err));
     }
   }
 
@@ -309,7 +326,7 @@ export default function QuestionBank({
           </p>
         )}
 
-        {empty && !filtered && (
+        {empty && !filtered && !savedView && (
           <div className="empty">
             <p className="empty-title">No questions yet</p>
             {canEdit ? (
