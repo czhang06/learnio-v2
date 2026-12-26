@@ -319,14 +319,24 @@ def _follows(prev: tuple[int, ...], nxt: tuple[int, ...]) -> bool:
 
 
 def _longest_chain(heads: list[_Heading]) -> list[_Heading]:
-    """Longest run of headings numbered 1, 2, 3... in order, skipping strays."""
+    """Longest run of headings numbered 1, 2, 3... in order, skipping strays.
+
+    Between equally long runs, a heading follows one at its own column: in
+    "3. [15 points]: ... the following four queries, 1. SELECT ... 4. SELECT
+    ..." and then "4. [5 points]:", question 5 continues from the second 4.
+    """
     best: list[int] = []
     back: list[int] = []
     for i, h in enumerate(heads):
         best.append(1)
         back.append(-1)
         for j in range(i):
-            if best[j] + 1 > best[i] and _follows(heads[j].number, h.number):
+            if not _follows(heads[j].number, h.number):
+                continue
+            aligned = heads[j].indent == h.indent
+            if best[j] + 1 > best[i] or (
+                best[j] + 1 == best[i] and aligned and heads[back[i]].indent != h.indent
+            ):
                 best[i], back[i] = best[j] + 1, j
     if not heads:
         return []
@@ -515,6 +525,7 @@ def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]
     stops = sorted([h.match.start() for h in kept] + cuts)
     ends = [_content_end(raw, h.body_start, next((s for s in stops if s > h.match.start()), len(raw))) for h in kept]
     setups = _setups(raw, kept, ends)
+    scopes = _lead_ins(raw, kept, ends, setups)
     for k, setup in setups.items():  # a setup is cut from the end of the question before it
         if k > 0:
             ends[k - 1] = _content_end(raw, kept[k - 1].body_start, min(ends[k - 1], setup))
@@ -525,6 +536,9 @@ def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]
             return text
         top = raw.count("\n", 0, begin)
         return "\n".join(line for k, line in enumerate(text.split("\n")) if top + k not in headers)
+
+    setup_texts = {j: clean_layout(without_headers(raw[a : kept[j].match.start()], a)) for j, a in setups.items()}
+    shared = _shared_setups(kept, setups, scopes, setup_texts, groups)
 
     questions: list[Segment] = []
     for k, h in enumerate(kept):
@@ -541,15 +555,63 @@ def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]
             body = _marks_prefix(m["marks"]) + body
         if k in setups:
             start = setups[k]
-            setup = clean_layout(without_headers(raw[start : h.match.start()], start))
+            setup = setup_texts[k]
             marks = _BODY_MARKS.match(body)  # "[8 points]:" stays first, where the app reads it
             lead = marks.group(0).strip() + " " if marks and k not in groups else ""
             rest = clean_layout(body[len(marks.group(0)) :]) if lead else body
             body = lead + setup + "\n\n" + rest
         if len(normalize(body)) >= _MIN_CHARS:
             first = raw.count("\n", 0, start)
-            questions.append(Segment(body, first, raw.count("\n", 0, end) + 1))
+            context = "\n\n".join(setup_texts[j] for j in shared.get(k, []))
+            lines = tuple(
+                (raw.count("\n", 0, setups[j]), raw.count("\n", 0, kept[j].match.start())) for j in shared.get(k, [])
+            )
+            questions.append(Segment(body, first, raw.count("\n", 0, end) + 1, context, lines))
     return questions or [Segment(*q) for q in _whole_sheet(raw)]
+
+
+def _shared_setups(
+    kept: list[_Heading],
+    setups: dict[int, int],
+    scopes: dict[int, int],
+    texts: dict[int, str],
+    groups: dict[int, int],
+) -> dict[int, list[int]]:
+    """The earlier setups each question depends on: {k: [j, ...]}.
+
+    A setup is printed once, before the first question it serves, and that
+    question carries it. The others are shown one at a time too (in the
+    question bank and in practice exams), so each gets the setup as context:
+    - a setup that names its questions ("for Questions 8 - 14", "the next four
+      questions") serves those questions;
+    - any other setup serves the rest of its section (up to the next setup that
+      opens with a section heading such as "IV Baggy bounds checking"), or,
+      in a document without section headings, the questions up to the next
+      setup. Within a section setups add up: a paragraph between two
+      questions ("Ben Bitdiddle is now working on lab 3...") builds on the
+      section's scenario rather than replacing it.
+    A setup that is only a section heading carries nothing to share.
+    """
+    def opens_section(j: int) -> bool:
+        first = next((line for line in texts[j].split("\n") if line.strip()), "")
+        return bool(_SECTION.match(first))
+
+    sections = sorted(j for j in setups if opens_section(j))
+    out: dict[int, list[int]] = {}
+    for j in sorted(setups):
+        lines = [line for line in texts[j].split("\n") if line.strip()]
+        if len(lines) < 2 and opens_section(j):
+            continue
+        if j in scopes:
+            last = scopes[j]
+        elif sections:
+            last = next((s for s in sections if s > j), len(kept)) - 1
+        else:
+            last = next((s for s in sorted(setups) if s > j), len(kept)) - 1
+        for k in range(j + 1, last + 1):
+            if groups.get(k, 0) >= 0:
+                out.setdefault(k, []).append(j)
+    return out
 
 
 # The MIT systems-quiz layout (6.828, 6.858, 6.830, 6.033): questions
@@ -558,7 +620,7 @@ def segment_questions(raw: str, pages: list[int] | None = None) -> list[Segment]
 # table) is printed at the left margin before them.
 _SETUP_OUTDENT = 4  # columns left of a question's heading
 _SECTION = re.compile(
-    r"^[ \t]*(?:[IVX]{1,5}|Part[ \t]+(?:[IVX]{1,5}|[A-Z]|\d{1,2}))[\.:]?[ \t]+[A-Z0-9][^\n]{0,60}$"
+    r"^[ \t]*(?:[IVX]{1,5}|Part[ \t]+(?:[IVX]{1,5}|[A-Z]|\d{1,2}))(?:[\.:]|[ \t]+[-–—])?[ \t]+[A-Z0-9][^\n]{0,60}$"
 )
 # Answer options and list items printed at the margin inside a question:
 # "A. ...", "(b) ...", "– ...", "T F ...", "True / False ...".
@@ -602,7 +664,8 @@ def _setups(raw: str, kept: list[_Heading], ends: list[int]) -> dict[int, int]:
                 if (
                     _indent(line) <= h.indent - _SETUP_OUTDENT
                     and not _ITEM_LABEL.match(line)
-                    and re.search(r"[A-Za-z]{3}", line)  # not stray marks such as "F F" beside a figure
+                    # not stray marks such as "F F" beside a figure, unless a section heading ("IV E1000")
+                    and (re.search(r"[A-Za-z]{3}", line) or _SECTION.match(line))
                 ):
                     if k + 1 < len(kept) and _reads_as_setup(raw[offset + 1 : ends[k]], h.indent, line):
                         outdents[k + 1] = offset + 1
@@ -628,6 +691,88 @@ def _setups(raw: str, kept: list[_Heading], ends: list[int]) -> dict[int, int]:
             outdents[0] = len("\n".join(lines_before[:index])) + (1 if index else 0)
             break
     return outdents
+
+
+# A lead-in that names the questions it serves: "Consider the following loop
+# for Questions 3 and 4:", "Questions 8 - 14", "The next three questions refer
+# to the following grammar:", "For the next four questions, ...".
+_COUNT_WORDS = {"two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10}
+_LEAD_IN = re.compile(
+    r"\b(?:questions|problems)[ \t]+(?P<a>\d{1,3})[ \t]*(?:-|–|—|to|through|and)[ \t]*(?P<b>\d{1,3})\b"
+    r"|\b(?:next|following)[ \t]+(?P<n>" + "|".join(_COUNT_WORDS) + r"|\d{1,2})[ \t]+(?:questions|problems)\b",
+    re.IGNORECASE,
+)
+# A lettered part, "(a)", "b.", "c)": a lead-in followed by these introduces
+# parts of one question ("For the following two questions, assume ... (a)").
+_PART_LINE = re.compile(r"^[ \t]*(?:\([a-h]\)|[a-h][\.\)])[ \t]")
+_LEAD_IN_REACH = 60  # lines: how far above the first question its lead-in may be
+
+
+def _lead_in(line: str) -> re.Match | None:
+    """A lead-in starting the sentence that opens `line`, if there is one."""
+    text = line.strip()
+    m = _LEAD_IN.search(text)
+    if not m or not text[:1].isupper() or re.search(r"[.?!:][ \t]", text[: m.start()]):
+        return None
+    return m
+
+
+def _scope(m: re.Match, kept: list[_Heading], k: int) -> int | None:
+    """The last question (index in kept) a lead-in before question k serves,
+    or None if it does not fit: named numbers must start at question k's."""
+    if m["a"]:
+        first, last = int(m["a"]), int(m["b"])
+        if first != kept[k].number[-1] or last < first:
+            return None
+        j = k
+        while j + 1 < len(kept) and kept[j + 1].number[-1] <= last:
+            j += 1
+        return j
+    count = int(m["n"]) if m["n"].isdigit() else _COUNT_WORDS[m["n"].lower()]
+    return min(k + count - 1, len(kept) - 1) if count >= 2 else None
+
+
+def _lead_ins(raw: str, kept: list[_Heading], ends: list[int], setups: dict[int, int]) -> dict[int, int]:
+    """Lead-ins naming the questions they serve. Adds those printed at the
+    margin before a question to `setups` (wherever the layout is, so the
+    lead-in and its code stop ending the question before), and returns
+    {k: last question served} for each setup that names its questions.
+
+    A lead-in that names numbers must name the next question's. One that only
+    counts ("the next three questions") must not be followed by lettered
+    parts, which would make it a lead-in to parts of one question.
+    """
+    scopes: dict[int, int] = {}
+    for k, h in enumerate(kept):
+        if k in setups:  # a setup found from the layout: does it name its questions?
+            for line in raw[setups[k] : h.match.start()].split("\n"):
+                m = _lead_in(line)
+                if m and (j := _scope(m, kept, k)) is not None:
+                    scopes[k] = j
+                    break
+            continue
+        if k == 0:
+            begin = max(0, raw.count("\n", 0, h.match.start()) - _LEAD_IN_REACH)
+            offset = sum(len(line) + 1 for line in raw.split("\n")[:begin])
+            region = raw[offset : h.match.start()]
+            margin = h.indent + 1
+        else:
+            prev = kept[k - 1]
+            offset = raw.find("\n", prev.match.start()) + 1  # the previous heading's own line is skipped
+            if offset <= 0 or offset >= ends[k - 1]:
+                continue
+            region = raw[offset : ends[k - 1]]
+            margin = prev.indent + 1
+        for line in region.split("\n"):
+            m = _lead_in(line) if line.strip() and _indent(line) <= margin else None
+            if m:
+                j = _scope(m, kept, k)
+                after = raw[offset : h.match.start()].split("\n")
+                if j is not None and (m["a"] or not any(_PART_LINE.match(x) for x in after)):
+                    setups[k], scopes[k] = offset, j
+                    break
+            offset += len(line) + 1
+    return scopes
 
 
 def _reads_as_setup(text: str, indent: int, first: str) -> bool:
