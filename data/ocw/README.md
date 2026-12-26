@@ -45,12 +45,12 @@ python bench/seed_demo.py --api http://localhost:8000 --dry-run      # what woul
 LEARNIO_ADMIN_KEY=... python bench/seed_demo.py --api https://learnio-api.onrender.com
 ```
 
-A full local run loads all 259 PDFs and about 1,273 questions: 676 from the
-original six courses (188 PDFs) and 597 from the seven added in December 2026
+A full local run loads all 259 PDFs and about 1,266 questions: 676 from the
+original six courses (188 PDFs) and 590 from the seven added in December 2026
 (71 PDFs). The three files with unreadable fonts are read by OCR, which took
 about 7 seconds a page in a container limited to Render free's 0.1 CPU, so
 the 10-page 18.06 final takes about a minute. Without Tesseract installed
-those three fail with an explanation, and the run loads 256 PDFs and 1,258
+those three fail with an explanation, and the run loads 256 PDFs and about 1,250
 questions. These figures were re-measured from the segmenter's output, with
 questions repeated within a course counted once, as the API does.
 
