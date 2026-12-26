@@ -355,7 +355,7 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
     if not heads:
         heads, extras = extras, []
     if not heads:
-        return []
+        return _whole_sheet(raw)
     groups = _groups(heads)
     chains = {id(g): _longest_chain(g) for g in groups}
     group = max(
@@ -415,7 +415,61 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
         if len(normalize(body)) >= _MIN_CHARS:
             first = raw.count("\n", 0, start)
             questions.append((body, first, raw.count("\n", 0, end) + 1))
-    return questions
+    return questions or _whole_sheet(raw)
+
+
+# Words common in any English prose, for telling text from the symbol soup
+# that fonts without a character map extract as.
+_COMMON_WORDS = frozenset(
+    "the of and to in is that for be this if what find show are with as on by it its an or".split()
+)
+
+
+def looks_unreadable(text: str) -> bool:
+    """True when extraction produced gibberish rather than language.
+
+    PDFs whose fonts have no character map extract as symbol soup. Real exam
+    text, even heavy on maths, keeps a steady share of common English words:
+    at least 18% of words in every readable file of the OCW set, against 3-6%
+    in the two that extract as gibberish.
+    """
+    words = re.findall(r"[A-Za-z]{2,}", text)
+    if len(words) < 50:
+        return False  # too short to judge; let segmentation decide
+    common = sum(w.lower() in _COMMON_WORDS for w in words)
+    return common / len(words) < 0.10
+
+
+# The whole sheet as one question: for a sheet holding a single problem with
+# no number ("Romeo and Juliet start dating..." and its parts (a) to (g)).
+_SHEET_MIN_CHARS = 200
+
+
+def _whole_sheet(raw: str) -> list[tuple[str, int, int]]:
+    """One question for a sheet with no question headings but real prose.
+
+    The problem starts at the first line that sits at the left margin and
+    runs most of the width of the text, which passes over a centred title
+    block and short lines such as "Examples 8.2 and 8.7 in the textbook".
+    """
+    back = _BACK_MATTER.search(raw)
+    end = back.start() if back else len(raw)
+    lines = raw[:end].split("\n")
+    filled = [(i, line) for i, line in enumerate(lines) if line.strip()]
+    if not filled:
+        return []
+    margin = min(len(line) - len(line.lstrip()) for _, line in filled)
+    at_margin = [(i, line.strip()) for i, line in filled if len(line) - len(line.lstrip()) <= margin + 2]
+    width = max((len(text) for _, text in at_margin), default=0)
+    first = next((i for i, text in at_margin if len(text) >= 0.6 * width), None)
+    if first is None:
+        return []
+    begin = sum(len(line) + 1 for line in lines[:first])
+    end = _content_end(raw, begin, end)
+    body = clean_layout(raw[begin:end])
+    if len(normalize(body)) < _SHEET_MIN_CHARS or looks_unreadable(body):
+        return []
+    return [(body, first, raw.count("\n", 0, end) + 1)]
 
 
 # Pages that follow the last question rather than belong to it: scratch paper,

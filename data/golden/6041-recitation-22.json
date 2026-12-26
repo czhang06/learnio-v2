@@ -1,0 +1,11 @@
+{
+  "pdf": "6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/practice/recitation-22.pdf",
+  "notes": "One unnumbered problem with parts (a) to (g), under a centred title block and a line pointing to textbook examples. No question headings at all: the old segmenter returned nothing.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Romeo and Juliet start dating, but Juliet will be late on any date",
+      "end": "Compare your answer to the results of part (e)."
+    }
+  ]
+}

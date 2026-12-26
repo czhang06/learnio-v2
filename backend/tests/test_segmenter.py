@@ -490,3 +490,33 @@ def test_numbered_items_at_page_edges_are_not_headers():
 def test_back_matter_right_after_a_last_heading_is_not_a_question():
     raw = f"1. {LONG_A}\n2. {LONG_B}\n3.\n MIT OpenCourseWare\n http://ocw.mit.edu\n 6.034 Artificial Intelligence, Fall 2010\n"
     assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+# A sheet with one unnumbered problem: no heading at all, but real prose.
+
+SINGLE_PROBLEM = (
+    "                 Massachusetts Institute of Technology\n"
+    "                            Recitation 22\n"
+    "                          November 30, 2010\n"
+    "Examples 8.2 and 8.7 in the textbook\n"
+    "Romeo and Juliet start dating, but Juliet will be late on any date by a random amount X,\n"
+    "uniformly distributed over the interval [0, θ]. The parameter θ is unknown.\n"
+    " (a) How should Romeo use the lateness on their first date to update the distribution?\n"
+    " (b) Find the MAP estimate of θ based on the observation X = x.\n"
+    "MIT OpenCourseWare\n"
+    "http://ocw.mit.edu\n"
+)
+
+
+def test_an_unnumbered_single_problem_is_one_question():
+    [(body, first, end)] = segmenter.split_questions_with_lines(SINGLE_PROBLEM)
+    assert body.startswith("Romeo and Juliet start dating")  # not the title block or reading list
+    assert body.endswith("observation X = x.")
+    assert "(a) How should Romeo" in body
+    assert (first, end) == (4, 8)
+
+
+def test_the_whole_sheet_fallback_needs_real_prose():
+    assert segmenter.split_questions("   Recitation 22\n   November 30, 2010\nSee the textbook.\n") == []
+    gibberish = " ".join(["Q~¤ ¥§~} yG9<QyHE ­y{ ~{98:8¤ zq"] * 30)
+    assert segmenter.split_questions(gibberish) == []
