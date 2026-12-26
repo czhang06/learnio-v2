@@ -983,3 +983,23 @@ def test_text_printed_beside_a_lone_mark_count_joins_it():
 def test_a_part_after_a_lone_mark_count_keeps_its_line():
     raw = "Problem 1. [15 points]\n (a) [8 pts] Find a number x such that 11x = 1 (mod 113).\n(b) [7 pts] Find y.\nProblem 2. [5 points] Prove that the sum of two even numbers is even."
     assert segmenter.split_questions(raw)[0].startswith("[15 points]\n")
+
+
+def test_an_answer_key_after_the_questions_is_not_questions():
+    raw = "\n".join(
+        [
+            f"  1. {LONG_A}",
+            f"  2. {LONG_B}",
+            f"  3. {LONG_C}",
+            "Answers",
+            "  1. A stack is last in, first out; a queue is first in, first out.",
+            "  2. Halve the range each step: O(log n) comparisons in the worst case.",
+            "  3. 2a + 2b = 2(a + b), which is even.",
+        ]
+    )
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B, LONG_C]
+
+
+def test_a_question_asking_for_answers_is_kept():
+    raw = f"1. {LONG_A}\nAnswers: write them in the boxes below.\n2. {LONG_B}\n"
+    assert segmenter.split_questions(raw)[0].endswith("Answers: write them in the boxes below.")

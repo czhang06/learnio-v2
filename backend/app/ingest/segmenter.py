@@ -883,7 +883,9 @@ def _whole_sheet(raw: str) -> list[tuple[str, int, int]]:
 
 
 # Pages that follow the last question rather than belong to it: scratch paper,
-# tear-off sheets, blank pages and OpenCourseWare's licence footer.
+# tear-off sheets, blank pages, an answer key ("Answers" or "Solutions" alone
+# on its line, then the questions' numbers again with their answers) and
+# OpenCourseWare's licence footer.
 # A closing course-feedback section ("IV 6.828 / We'd like to hear your
 # opinions about 6.828, so please answer the following questions") is back
 # matter too, and the numbered items in it are not exam questions.
@@ -893,7 +895,8 @@ _FEEDBACK = (
 )
 _BACK_MATTER = re.compile(
     r"^[ \t]*(?:SCRATCH\s+PAPER\b|(?:This\s+is\s+a\s+tear|Tear)[\s-]*off\s+sheets?\b|Blank(?:,\s*final)?\s+page\b"
-    r"|This\s+page\s+(?:is\s+)?left\s+(?:almost\s+)?blank|MIT\s+OpenCourseWare[ \t]*$|" + _FEEDBACK + ")",
+    r"|This\s+page\s+(?:is\s+)?left\s+(?:almost\s+)?blank|MIT\s+OpenCourseWare[ \t]*$"
+    r"|(?:Answers|Solutions|Answer\s+Key)[ \t]*$|" + _FEEDBACK + ")",
     re.MULTILINE,
 )
 _FEEDBACK_SECTION = re.compile(r"^[ \t]*" + _FEEDBACK, re.MULTILINE)

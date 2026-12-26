@@ -1,23 +1,23 @@
 {
   "totals": {
     "all": {
-      "documents": 42,
-      "gold": 275,
-      "predicted": 275,
-      "correct": 221,
-      "precision": 0.804,
-      "recall": 0.804,
-      "f1": 0.804,
+      "documents": 43,
+      "gold": 287,
+      "predicted": 297,
+      "correct": 233,
+      "precision": 0.785,
+      "recall": 0.812,
+      "f1": 0.798,
       "documents_all_correct": 35
     },
     "dev": {
-      "documents": 31,
-      "gold": 208,
-      "predicted": 208,
-      "correct": 167,
-      "precision": 0.803,
-      "recall": 0.803,
-      "f1": 0.803,
+      "documents": 32,
+      "gold": 220,
+      "predicted": 230,
+      "correct": 179,
+      "precision": 0.778,
+      "recall": 0.814,
+      "f1": 0.796,
       "documents_all_correct": 27
     },
     "heldout": {
@@ -226,6 +226,19 @@
       "header": [],
       "no_context": [],
       "extra": 0
+    },
+    {
+      "name": "6035-quiz1",
+      "split": "dev",
+      "gold": 12,
+      "predicted": 22,
+      "correct": 12,
+      "merged": [],
+      "cut": [],
+      "missed": [],
+      "header": [],
+      "no_context": [],
+      "extra": 10
     },
     {
       "name": "6035-quiz3-2009",

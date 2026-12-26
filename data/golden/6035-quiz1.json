@@ -1,0 +1,66 @@
+{
+  "pdf": "6-035-computer-language-engineering-spring-2010/quiz1.pdf",
+  "notes": "Twelve numbered questions, then an answer key headed \"Answers\" that numbers them 1 to 12 again with their answers. The answer key is not questions. Grammars and automata extract as scrambled symbols, so phrases come from the prose.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "Give a Regular Expression and DFA for:",
+      "end": "does not contain the substring 00}"
+    },
+    {
+      "number": "2",
+      "start": "Give a RE for: L = {0i1j | i is even and j is odd }",
+      "end": "i is even and j is odd }"
+    },
+    {
+      "number": "3",
+      "start": "Given the NFA for below for 0∗(01)∗0∗, construct a DFA:",
+      "end": "construct a DFA:"
+    },
+    {
+      "number": "4",
+      "start": "Give a RE and a DFA/NFA for the language of all strings",
+      "end": "that do not end in 01."
+    },
+    {
+      "number": "5",
+      "start": "Give a RE and a CFG for:",
+      "end": "x starts and ends with different symbols }"
+    },
+    {
+      "number": "6",
+      "start": "symbol at position i is same as symbol at position i+2",
+      "end": "symbol at position i+2 and | x |≥ 2}"
+    },
+    {
+      "number": "7",
+      "start": "Give a CFG for the language of all non-palindromes",
+      "end": "all non-palindromes over {0, 1}∗."
+    },
+    {
+      "number": "8",
+      "start": "L = {0i1j 0k | j > i + k}",
+      "end": "context-free languages is context-free."
+    },
+    {
+      "number": "9",
+      "start": "Eliminate left recursion from:",
+      "end": "Eliminate left recursion from:"
+    },
+    {
+      "number": "10",
+      "start": "Give a CFG for L = {aibici | i ≥ 1}.",
+      "end": "Give a CFG for L = {aibici | i ≥ 1}."
+    },
+    {
+      "number": "11",
+      "start": "Is this grammar ambiguous? If so, prove it",
+      "end": "that derives the same language."
+    },
+    {
+      "number": "12",
+      "start": "Assume that we have added a pointer type to decaf",
+      "end": "E.type = ???? :}"
+    }
+  ]
+}
