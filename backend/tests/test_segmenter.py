@@ -520,3 +520,37 @@ def test_the_whole_sheet_fallback_needs_real_prose():
     assert segmenter.split_questions("   Recitation 22\n   November 30, 2010\nSee the textbook.\n") == []
     gibberish = " ".join(["Q~¤ ¥§~} yG9<QyHE ­y{ ~{98:8¤ zq"] * 30)
     assert segmenter.split_questions(gibberish) == []
+
+
+# Found by sweeping all 188 OCW files: tear-off sheets at the end of 6.034
+# quizzes and credit lines at the end of 6.041 recitations.
+
+
+def test_tear_off_sheets_after_the_last_question_are_dropped():
+    raw = (
+        f"Problem 1 {LONG_A}\nProblem 2 {LONG_B}\n"
+        "Tear off sheets—you need not hand in the tear off sheets\n"
+        "RULES:\nR0: IF (?X) goes to MIT, THEN (?X) is a muggle\n"
+        "This is a tear off sheet, with copies of drawings.\nGraph for Part 2A\n"
+    )
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]
+
+
+def test_question_headings_copied_onto_a_tear_off_sheet_are_not_questions():
+    raw = (
+        f"Problem 1 Rule Systems\n{LONG_A}\nProblem 2 Search\n{LONG_B}\n"
+        "Tear off sheet, you need not hand this in\n"
+        "Problem 1, Part A\nRules: P0 IF (OR '(?x) is a noob', '(?x) is disenchanted')\n"
+        "Problem 1, Part B\nA0: (Trinity is a noob)  A1: (Trinity loves Neo)  A2: (Neo is a noob)\n"
+        "Problem 2\n"
+        "MIT OpenCourseWare\nhttp://ocw.mit.edu\n6.034 Artificial Intelligence, Fall 2010, terms of use\n"
+    )
+    assert segmenter.split_questions(raw) == [f"Rule Systems\n{LONG_A}", f"Search\n{LONG_B}"]
+
+
+def test_credit_lines_are_removed_from_question_text():
+    raw = (
+        f"1. {LONG_A}\n                Image by MIT OpenCourseWare.\n   Figure 1\n"
+        f"2. {LONG_B}\nTextbook problems are courtesy of Athena Scientific, and are used with permission.\n"
+    )
+    assert segmenter.split_questions(raw) == [f"{LONG_A}\n\nFigure 1", LONG_B]

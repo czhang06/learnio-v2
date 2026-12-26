@@ -53,6 +53,12 @@ _HEADING = re.compile(
     r")",
     re.IGNORECASE | re.MULTILINE,
 )
+# Credit lines: "Textbook problems are courtesy of Athena Scientific, and are
+# used with permission." and figure credits such as "Image by MIT OpenCourseWare."
+_CREDIT_LINE = re.compile(
+    r"^[^\n]*\bare\s+used\s+with\s+permission\b[^\n]*$|^[ \t]*Image\s+by\s+MIT\s+OpenCourseWare\.?[ \t]*$",
+    re.IGNORECASE | re.MULTILINE,
+)
 _MARK_COUNT = re.compile(r"(\d{1,3})[ \t]*(marks?|points?|pts?)", re.IGNORECASE)
 # Running headers and footers repeated on every page: "MATH 302 Page 3 of 12".
 _PAGE_LINE = re.compile(r"^[^\n]*\bpage\s+\d+\s+of\s+\d+\b[^\n]*$", re.IGNORECASE | re.MULTILINE)
@@ -342,7 +348,7 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
     `pages`, the page of each line, lets running headers and footers be found
     and left out of the questions. The line numbers returned are unchanged.
     """
-    raw = _PAGE_LINE.sub("", raw)
+    raw = _CREDIT_LINE.sub("", _PAGE_LINE.sub("", raw))
     lines = raw.split("\n")
     headers = running_header_lines(lines, pages) if pages is not None and len(pages) == len(lines) else set()
     if headers:
@@ -385,10 +391,15 @@ def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list
             continue
         if len(run) >= 2:
             repeated = any(_opening(r.body) in openings for r in run)
-            thin = sum(len(normalize(r.body)) for r in run) / len(run) < 40 or any(
+            thin = sum(len(normalize(_before_back_matter(r.body))) for r in run) / len(run) < 40 or any(
                 _TEAR_OFF.search(r.body) for r in run
             )
-            if repeated or thin:
+            # Headings after a tear-off sheet or scratch paper are copies on
+            # those pages ("Problem 1, Part B" beside a diagram), not questions.
+            after_back = run[0].match.start() > chain[-1].match.start() and bool(
+                _BACK_MATTER.search(raw, chain[-1].match.start(), run[0].match.start())
+            )
+            if repeated or thin or after_back:
                 cuts.append(run[0].match.start())
             else:
                 kept.extend(run)
@@ -475,10 +486,15 @@ def _whole_sheet(raw: str) -> list[tuple[str, int, int]]:
 # Pages that follow the last question rather than belong to it: scratch paper,
 # tear-off sheets, blank pages and OpenCourseWare's licence footer.
 _BACK_MATTER = re.compile(
-    r"^[ \t]*(?:SCRATCH\s+PAPER\b|Tear\s+off\s+sheet\b|Blank(?:,\s*final)?\s+page\b"
+    r"^[ \t]*(?:SCRATCH\s+PAPER\b|(?:This\s+is\s+a\s+tear|Tear)[\s-]*off\s+sheets?\b|Blank(?:,\s*final)?\s+page\b"
     r"|This\s+page\s+(?:is\s+)?left\s+(?:almost\s+)?blank|MIT\s+OpenCourseWare[ \t]*$)",
     re.MULTILINE,
 )
+
+
+def _before_back_matter(text: str) -> str:
+    back = _BACK_MATTER.search(text)
+    return text[: back.start()] if back else text
 
 
 def _content_end(raw: str, begin: int, end: int) -> int:

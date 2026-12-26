@@ -1,0 +1,16 @@
+{
+  "pdf": "6-034-artificial-intelligence-fall-2010/quiz2-2009.pdf",
+  "notes": "Two problems, then a tear-off sheet with pseudo code and copies of the game trees under \"Problem 1, part A\", \"Probem 1, part B1\" and \"Problem 2, part A\". The old segmenter returned the tree copies as a third question.",
+  "questions": [
+    {
+      "number": "1",
+      "start": "For your reference in working this problem, pseudo code for",
+      "end": "What is the best move according to the search with alpha = 2 and beta = 7?"
+    },
+    {
+      "number": "2",
+      "start": "The MIT Time Travel Society (MITTTS) has invited seven famous historical figures",
+      "end": "which lecturer do you now assign a time slot to first, and why?"
+    }
+  ]
+}
