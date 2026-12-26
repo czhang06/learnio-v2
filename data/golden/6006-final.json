@@ -1,6 +1,9 @@
 {
   "pdf": "6-006-introduction-to-algorithms-spring-2020/final.pdf",
   "notes": "Problem 1 (write your name) is not a question. Problem 2's ten true/false parts are one question.",
+  "running_headers": [
+    "6.006 Final Name"
+  ],
   "questions": [
     {
       "number": "2",

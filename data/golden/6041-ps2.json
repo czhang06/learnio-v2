@@ -2,6 +2,10 @@
   "pdf": "6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/practice/ps2.pdf",
   "split": "heldout",
   "notes": "Five numbered problems and a graduate problem headed \"G1\u2020.\".",
+  "running_headers": [
+    "Massachusetts Institute of Technology",
+    "Department of Electrical Engineering & Computer Science"
+  ],
   "questions": [
     {
       "number": "1",

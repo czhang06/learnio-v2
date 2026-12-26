@@ -1,6 +1,10 @@
 {
   "pdf": "6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/quiz1-f10.pdf",
   "notes": "Two problems with numbered parts; parts belong to their problem. Each part is then repeated on its own answer page: those copies are duplicates, not new questions. A formula sheet of distributions precedes the problems.",
+  "running_headers": [
+    "Massachusetts Institute of Technology",
+    "Department of Electrical Engineering & Computer Science"
+  ],
   "questions": [
     {
       "number": "1",

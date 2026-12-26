@@ -428,3 +428,65 @@ def test_a_numbered_list_of_instructions_before_the_first_titled_problem():
     result = segmenter.split_questions(raw)
     assert [r.split("\n")[0] for r in result] == ["The Four-Door Deal", "Earliest Door"]
     assert "Zelda" in result[0]
+
+
+# Running headers and footers: the page of each line lets lines repeated at the
+# top or bottom of most pages ("Recitation 15 4", a page number) be dropped.
+
+
+def _paged(*pages: list[str]) -> tuple[str, list[int]]:
+    lines = [(n, line) for n, page in enumerate(pages) for line in page]
+    return "\n".join(line for _, line in lines), [n for n, _ in lines]
+
+
+def test_running_headers_are_removed_from_question_text():
+    raw, pages = _paged(
+        ["Problems for Recitation 15", f"1. {LONG_A}", "   It goes on over the page"],
+        ["Recitation 15 2", "   and ends here.", f"2. {LONG_B}"],
+        ["Recitation 15 3", f"3. {LONG_C}", "   7"],
+    )
+    found = segmenter.split_questions_with_lines(raw, pages)
+    assert [body for body, _, _ in found] == [
+        f"{LONG_A}\nIt goes on over the page\nand ends here.",
+        LONG_B,
+        LONG_C,
+    ]
+    # Line numbers still index the original text, header lines included.
+    assert [(first, end) for _, first, end in found] == [(1, 5), (5, 6), (7, 8)]
+    # Without page information the text is left as it was.
+    assert "Recitation 15 2" in segmenter.split_questions(raw)[0]
+
+
+def test_header_stacked_above_a_page_number_is_removed():
+    raw, pages = _paged(
+        ["Problem Set 1", f"Problem 1-1. {LONG_A}"],
+        ["Problem Set 1", "2", "   more of the first problem", f"Problem 1-2. {LONG_B}"],
+        ["Problem Set 1", "3", f"Problem 1-3. {LONG_C}"],
+    )
+    assert segmenter.split_questions(raw, pages) == [f"{LONG_A}\nmore of the first problem", LONG_B, LONG_C]
+
+
+def test_numbers_at_page_edges_that_do_not_follow_the_pages_are_kept():
+    # A matrix entry or table value at the top of several pages is content,
+    # not a page number: page numbers rise with the pages.
+    raw, pages = _paged(
+        [f"1. {LONG_A}", "   x"],
+        ["     4", "   more of the first", f"2. {LONG_B}"],
+        ["     4", "   more of the second", f"3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == set()
+    assert segmenter.split_questions(raw, pages)[0] == f"{LONG_A}\nx\n  4\nmore of the first"
+
+
+def test_numbered_items_at_page_edges_are_not_headers():
+    raw, pages = _paged(
+        ["Rules", f"1. {LONG_A}"],
+        [f"2. {LONG_B}", "   3. Every part restarts the list."],
+        ["   3. Every part restarts the list.", f"3. {LONG_C}"],
+    )
+    assert segmenter.running_header_lines(raw.split("\n"), pages) == set()
+
+
+def test_back_matter_right_after_a_last_heading_is_not_a_question():
+    raw = f"1. {LONG_A}\n2. {LONG_B}\n3.\n MIT OpenCourseWare\n http://ocw.mit.edu\n 6.034 Artificial Intelligence, Fall 2010\n"
+    assert segmenter.split_questions(raw) == [LONG_A, LONG_B]

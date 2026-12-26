@@ -64,7 +64,7 @@ def stage_questions(session: Session, doc: Document, data: bytes) -> None:
     if looks_unreadable(layout.text):
         raise IngestError(UNREADABLE)
 
-    found = segmenter.split_questions_with_lines(layout.text)
+    found = segmenter.split_questions_with_lines(layout.text, [line.page for line in layout.lines])
     if not found:
         raise IngestError(NO_QUESTIONS)
     pieces = [body for body, _, _ in found]

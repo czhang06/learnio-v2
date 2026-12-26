@@ -1,6 +1,10 @@
 {
   "pdf": "6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/practice/tutorial-1.pdf",
   "notes": "Question 2 includes its figure caption.",
+  "running_headers": [
+    "Massachusetts Institute of Technology",
+    "Department of Electrical Engineering & Computer Science"
+  ],
   "questions": [
     {
       "number": "1",

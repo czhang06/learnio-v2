@@ -1,6 +1,10 @@
 {
   "pdf": "6-041-probabilistic-systems-analysis-and-applied-probability-fall-2010/final-s09.pdf",
   "notes": "Headings are \"Problem 3 (12 pts. total)\" with no separator after the number. The cover grading grid lists question numbers and parts.",
+  "running_headers": [
+    "Massachusetts Institute of Technology",
+    "Department of Electrical Engineering & Computer Science"
+  ],
   "questions": [
     {
       "number": "1",

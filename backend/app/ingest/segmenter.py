@@ -81,6 +81,77 @@ _SIGN_OFF = re.compile(
 )
 _MIN_CHARS = 25
 
+# Running headers and footers: a line at the top or bottom of most pages that
+# is the same on each once its numbers are ignored ("Recitation 15 4",
+# "6.006 Quiz 1 Name", a bare page number). A line counts only if it has a
+# word of two letters or more, or is a page number that keeps step with the
+# pages, so a sum limit ("k=1") or a number in a table that happens to sit at
+# the edge of several pages is never taken for a footer.
+_HEADER_DEPTH = 3  # header lines stacked at one edge of a page, at most
+_HEADER_WORD = re.compile(r"[a-z]{2}")
+_PAGE_NUMBER = re.compile(r"^[^\w#]*(?:page[ \t]*)?#(?:[ \t]*(?:of|/)[ \t]*#)?[^\w#]*$")
+_NUMBER = re.compile(r"\d+")
+_LIST_ITEM = re.compile(r"^[ \t]*\d{1,3}[\.\):](?:\s|$)")
+
+
+def _header_key(line: str) -> str:
+    return _NUMBER.sub("#", normalize(line).lower())
+
+
+def running_header_lines(lines: list[str], pages: list[int]) -> set[int]:
+    """Indexes of the lines that are running headers or footers.
+
+    `pages` gives the page of each line. Each page's outermost lines are
+    peeled from the top and the bottom, a layer at a time: a line goes when
+    its text, with numbers ignored, is at the edge of at least half the pages
+    with text (and of two pages or more). A numbered item ("12. 55n") is never
+    a header, since list items can run across a page break.
+    """
+    by_page: dict[int, list[int]] = {}
+    for i, (line, page) in enumerate(zip(lines, pages)):
+        if line.strip():
+            by_page.setdefault(page, []).append(i)
+    need = max(2, (len(by_page) + 1) // 2)
+    keys = {i: _header_key(lines[i]) for ids in by_page.values() for i in ids}
+    eligible = set()
+    for i, k in keys.items():
+        if _LIST_ITEM.match(lines[i]):
+            continue
+        number = _NUMBER.search(lines[i])
+        if number and _PAGE_NUMBER.match(k):
+            # A page number must keep step with the pages, so a stray number
+            # in a table or diagram at the edge of a page never matches it.
+            keys[i] = f"{k}@{int(number[0]) - pages[i]}"
+            eligible.add(i)
+        elif _HEADER_WORD.search(k):
+            eligible.add(i)
+    found: set[int] = set()
+    seen: dict[str, set[int]] = {}  # pages each text has been at the edge of
+    edges = {page: [0, len(ids)] for page, ids in by_page.items()}  # unpeeled range per page
+    for _ in range(_HEADER_DEPTH):
+        layer: dict[int, list[int]] = {}
+        for page, ids in by_page.items():
+            lo, hi = edges[page]
+            outer = {ids[lo], ids[hi - 1]} if lo < hi else set()
+            layer[page] = [i for i in outer if i in eligible]
+            for i in layer[page]:
+                seen.setdefault(keys[i], set()).add(page)
+        peeled = False
+        for page, ids in by_page.items():
+            lo, hi = edges[page]
+            for i in layer[page]:
+                if len(seen[keys[i]]) >= need:
+                    found.add(i)
+                    peeled = True
+                    if i == ids[lo]:
+                        lo += 1
+                    elif i == ids[hi - 1]:
+                        hi -= 1
+            edges[page] = [lo, hi]
+        if not peeled:
+            break
+    return found
+
 
 def normalize(text: str) -> str:
     return re.sub(r"\s+", " ", text).strip()
@@ -249,12 +320,12 @@ def _opening(text: str) -> str:
     return normalize(text).lower()[:80]
 
 
-def split_questions(raw: str) -> list[str]:
+def split_questions(raw: str, pages: list[int] | None = None) -> list[str]:
     """Split exam text into question bodies (see `split_questions_with_lines`)."""
-    return [body for body, _, _ in split_questions_with_lines(raw)]
+    return [body for body, _, _ in split_questions_with_lines(raw, pages)]
 
 
-def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
+def split_questions_with_lines(raw: str, pages: list[int] | None = None) -> list[tuple[str, int, int]]:
     """Split exam text into questions: (body, first line, end line) for each.
 
     Lines are indexes into `raw.split("\n")`, end exclusive, covering the
@@ -267,8 +338,15 @@ def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
     Numbered lists inside a question restart at 1, so they cannot outrun the
     questions' own numbering. A later run that repeats earlier questions (an
     answer booklet copy) or carries almost no text (tear-off sheets) is cut.
+
+    `pages`, the page of each line, lets running headers and footers be found
+    and left out of the questions. The line numbers returned are unchanged.
     """
     raw = _PAGE_LINE.sub("", raw)
+    lines = raw.split("\n")
+    headers = running_header_lines(lines, pages) if pages is not None and len(pages) == len(lines) else set()
+    if headers:
+        raw = "\n".join("" if i in headers else line for i, line in enumerate(lines))
     heads = [h for h in _candidates(raw) if not _is_instruction(h)]
     # Problems marked with a dagger ("G1†.", graduate-only problems in some
     # problem sets) are questions in their own right, numbered apart from the rest.
@@ -327,7 +405,11 @@ def split_questions_with_lines(raw: str) -> list[tuple[str, int, int]]:
         end = _content_end(raw, h.body_start, end)
         m, begin = h.match, h.body_start
         hang = begin - (max(raw.rfind("\n", 0, begin), raw.rfind("\f", 0, begin)) + 1)
-        body = clean_layout(_SIGN_OFF.sub("", raw[begin:end]), hang)
+        text = raw[begin:end]
+        if headers:  # drop the header lines rather than leave a gap where they were
+            top = raw.count("\n", 0, begin)
+            text = "\n".join(line for k, line in enumerate(text.split("\n")) if top + k not in headers)
+        body = clean_layout(_SIGN_OFF.sub("", text), hang)
         body = re.sub(r"^[,;:]\s*", "", body)  # "Quiz 1, Question 1, Rules": drop the joining comma
         body = _marks_prefix(m["marks"]) + body
         if len(normalize(body)) >= _MIN_CHARS:
@@ -348,9 +430,11 @@ _BACK_MATTER = re.compile(
 def _content_end(raw: str, begin: int, end: int) -> int:
     """Where a question's content stops: before any back matter, and before
     trailing blank lines and bare page numbers."""
-    back = _BACK_MATTER.search(raw, begin, end)
+    # Searched from the start of the line: a body can begin exactly at back
+    # matter (a tear-off heading followed only by the licence page).
+    back = _BACK_MATTER.search(raw, raw.rfind("\n", 0, begin) + 1, end)
     if back:
-        end = back.start()
+        end = max(begin, back.start())
     lines = raw[begin:end].split("\n")
     while lines and (not lines[-1].strip() or lines[-1].strip().isdigit()):
         lines.pop()
